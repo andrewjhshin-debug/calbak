@@ -110,13 +110,6 @@ button{font:inherit;color:inherit}
   </div>
 </div>
 
-<div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="st">
-  <form class="box" id="form">
-    <h2 id="st">12월</h2>
-    <div class="btns"><button type="button" id="keep">그대로</button><button type="submit" class="go">도장 지우기</button></div>
-  </form>
-</div>
-
 <div class="sheet" id="tsheet" role="dialog" aria-modal="true" aria-labelledby="tt">
   <form class="box" id="tform">
     <h2 id="tt">새 목표</h2>
@@ -124,9 +117,7 @@ button{font:inherit;color:inherit}
     <input id="tname" maxlength="24" placeholder="예: 매일 만보" autocomplete="off">
     <span class="lbl">단위</span>
     <div class="seg" id="tunit"><button type="button" data-u="m">월</button><button type="button" data-u="w">주</button><button type="button" data-u="d">일</button></div>
-    <label class="lbl" for="tstart">시작일</label>
-    <input id="tstart" type="date">
-    <div class="move" id="tmove"><button type="button" id="tleft">← 앞으로</button><button type="button" id="tright">뒤로 →</button></div>
+        <div class="move" id="tmove"><button type="button" id="tleft">← 앞으로</button><button type="button" id="tright">뒤로 →</button></div>
     <div class="btns"><button type="button" class="del" id="tdel">삭제</button><button type="button" id="tcancel">닫기</button><button type="submit" class="go">저장</button></div>
   </form>
 </div>
@@ -220,14 +211,11 @@ function render() {
 }
 
 // 도장
-let cur = null;
 $('grid').addEventListener('click', ev => { const b = ev.target.closest('.cell[data-k]'); if (!b) return; const t = tab(), k = b.dataset.k;
   if (t.marks[k]) delete t.marks[k]; else { t.marks[k] = 1; popK = k; }
   save(); });
-const closeAll = () => { $('sheet').classList.remove('on'); $('tsheet').classList.remove('on'); cur = null; };
-$('keep').addEventListener('click', closeAll);
-$('form').addEventListener('submit', ev => { ev.preventDefault(); if (cur) { delete tab().marks[cur]; closeAll(); save(); } });
-for (const sh of ['sheet', 'tsheet']) $(sh).addEventListener('click', ev => { if (ev.target === $(sh)) closeAll(); });
+const closeAll = () => { $('tsheet').classList.remove('on'); };
+for (const sh of ['tsheet']) $(sh).addEventListener('click', ev => { if (ev.target === $(sh)) closeAll(); });
 
 // 탭
 let editId = null, unit = 'd';
@@ -238,7 +226,6 @@ function openTab(t) {
   $('tt').textContent = t ? '목표 고치기' : '새 목표';
   $('tname').value = t ? t.name : '';
   setUnit(t ? t.u : 'd');
-  $('tstart').value = t ? t.start : fmt(new Date(T0.getFullYear(), T0.getMonth(), 1));
   $('tdel').style.display = t && S.tabs.length > 1 ? '' : 'none';
   $('tmove').style.display = t && S.tabs.length > 1 ? '' : 'none';
   if (t) { const i = S.tabs.indexOf(t); $('tleft').disabled = i === 0; $('tright').disabled = i === S.tabs.length - 1; }
@@ -256,7 +243,7 @@ $('tright').addEventListener('click', () => mv(1));
 $('tdel').addEventListener('click', () => { if (!editId) return; if ($('tdel').dataset.sure !== '1') { $('tdel').dataset.sure = '1'; $('tdel').textContent = '정말 삭제'; return; } S.tabs = S.tabs.filter(t => t.id !== editId); view.tab = S.tabs[0].id; keepView(); closeAll(); save(); });
 $('tform').addEventListener('submit', ev => { ev.preventDefault();
   const name = $('tname').value.trim(); if (!name) { $('tname').focus(); return; }
-  const start = $('tstart').value || fmt(T0);
+  const start = editId ? S.tabs.find(x => x.id === editId).start : fmt(new Date(T0.getFullYear(), T0.getMonth(), 1));
   if (editId) { const t = S.tabs.find(x => x.id === editId); t.name = name; t.u = unit; t.start = start; delete view.page[t.id]; }
   else { const id = 't' + Date.now().toString(36); S.tabs.push({id, name, u: unit, start, marks: {}}); view.tab = id; keepView(); }
   closeAll(); save(); });
@@ -286,7 +273,9 @@ function save() {
 
 render();
 if (window.claude && claude.use) claude.use('artifact').then(a => { art = a; }).catch(() => {});
-if ('serviceWorker' in navigator && location.protocol === 'https:' && location.hostname.endsWith('github.io')) navigator.serviceWorker.register('sw.js').catch(() => {});
+if ('serviceWorker' in navigator && location.protocol === 'https:' && location.hostname.endsWith('github.io')) navigator.serviceWorker.register('sw.js', {updateViaCache: 'none'}).then(r => r.update()).catch(() => {});
+let reloaded = false;
+if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('controllerchange', () => { if (!reloaded && navigator.serviceWorker.controller) { reloaded = true; location.reload(); } });
 }
 </script>
 </body>
