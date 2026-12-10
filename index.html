@@ -31,7 +31,10 @@ button{font:inherit;color:inherit}
 .brand{position:absolute;left:clamp(10px,3vw,28px);top:clamp(10px,3vh,30px);font:900 clamp(52px,min(17vw,10vh),108px)/1 "Noto Sans KR",sans-serif;color:var(--ink);letter-spacing:-.04em}
 .hero h1{position:absolute;left:4px;right:30%;top:clamp(80px,22vw,128px);margin:0;font:900 clamp(26px,6.8vw,38px)/1.1 "Noto Sans KR",sans-serif;letter-spacing:-.02em;text-wrap:balance}
 .sun{position:absolute;right:14%;bottom:34%;width:clamp(40px,min(12vw,7vh),76px);aspect-ratio:1;border-radius:50%;background:var(--sun);box-shadow:0 0 0 clamp(10px,2vw,20px) color-mix(in srgb,var(--sun) 22%,transparent),0 0 60px 40px color-mix(in srgb,var(--sun) 30%,transparent);transition:transform 1s cubic-bezier(.3,1.3,.5,1)}
-.card{position:relative;flex:1;min-height:0;display:flex;flex-direction:column;margin-top:-18px;background:var(--card);border-radius:24px;padding:clamp(12px,3vw,28px) clamp(8px,2.5vw,28px);box-shadow:0 24px 50px -28px rgba(120,60,20,.45)}
+.sun{z-index:1;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.toast{position:fixed;left:50%;top:max(14px,env(safe-area-inset-top));transform:translate(-50%,-8px);z-index:9;background:var(--card);color:var(--ink);border:3px solid var(--ink);border-radius:10px;padding:8px 18px;font-weight:900;font-size:16px;white-space:nowrap;opacity:0;pointer-events:none;transition:opacity .25s,transform .25s}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+.card{position:relative;z-index:2;flex:1;min-height:0;display:flex;flex-direction:column;margin-top:-18px;background:var(--card);border-radius:24px;padding:clamp(12px,3vw,28px) clamp(8px,2.5vw,28px);box-shadow:0 24px 50px -28px rgba(120,60,20,.45)}
 .tabs{flex:none;display:flex;gap:10px;overflow-x:auto;scrollbar-width:none;margin:0 -4px 10px;padding:2px 4px}
 .tabs::-webkit-scrollbar{display:none}
 .tab{flex:none;min-height:54px;padding:0 20px;border-radius:28px;border:4px solid var(--line);background:transparent;font-weight:900;font-size:18px;cursor:pointer;white-space:nowrap}
@@ -93,7 +96,7 @@ button{font:inherit;color:inherit}
 <body>
 <div class="wrap">
   <div class="hero">
-    <div class="sun" id="sun" style="transform:translateY(22px)"></div>
+    <div class="sun" id="sun" role="button" tabindex="0" aria-label="새로고침" style="transform:translateY(22px)"></div>
     <svg viewBox="0 0 400 220" preserveAspectRatio="none" aria-hidden="true">
       <path d="M0 170 C80 130 150 150 220 165 S340 140 400 150 V220 H0Z" fill="var(--hill1)"/>
       <path d="M0 195 C90 170 170 185 250 198 S360 180 400 186 V220 H0Z" fill="var(--hill2)"/>
@@ -121,6 +124,8 @@ button{font:inherit;color:inherit}
     <div class="btns"><button type="submit" class="go">저장</button></div>
   </form>
 </div>
+
+<div class="toast" id="toast" role="status">새로고침됐습니다</div>
 
 <script id="data" type="application/json">{"v":2,"t":0,"tabs":[{"id":"save","name":"나는 부자가 된다","u":"m","start":"2026-12-01","marks":{}},{"id":"nofap","name":"금딸","u":"d","start":"2026-12-01","marks":{}},{"id":"gym","name":"운동","u":"w","start":"2026-12-01","marks":{}}]}</script>
 <script>
@@ -245,10 +250,14 @@ $('tform').addEventListener('submit', ev => { ev.preventDefault();
 // 넘기기
 const go = d => { const i = S.tabs.findIndex(t => t.id === tab().id), j = (i + d + S.tabs.length) % S.tabs.length; view.tab = S.tabs[j].id; keepView(); render();
   const on = document.querySelector('.tab.on'); if (on) on.scrollIntoView({inline: 'center', block: 'nearest', behavior: 'smooth'}); };
+const refresh = () => { try { sessionStorage.setItem('calbak-refreshed', '1'); } catch (e) {} location.reload(); };
+$('sun').addEventListener('click', refresh);
+$('sun').addEventListener('keydown', ev => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); refresh(); } });
+try { if (sessionStorage.getItem('calbak-refreshed')) { sessionStorage.removeItem('calbak-refreshed'); requestAnimationFrame(() => $('toast').classList.add('on')); setTimeout(() => $('toast').classList.remove('on'), 1800); } } catch (e) {}
 let px = null, py = 0;
 addEventListener('touchstart', ev => { if (document.querySelector('.sheet.on')) { py = null; return; } px = ev.touches[0].clientX; py = ev.touches[0].clientY; }, {passive: true});
 addEventListener('touchend', ev => { if (py === null) return; const dy = ev.changedTouches[0].clientY - py, dx = ev.changedTouches[0].clientX - px; py = null;
-  if (dy > 120 && dy > Math.abs(dx) * 2) location.reload(); }, {passive: true});
+  if (dy > 120 && dy > Math.abs(dx) * 2) refresh(); }, {passive: true});
 let sx = null, sy = 0;
 $('grid').addEventListener('touchstart', ev => { sx = ev.touches[0].clientX; sy = ev.touches[0].clientY; }, {passive: true});
 $('grid').addEventListener('touchend', ev => { if (sx === null) return; const dx = ev.changedTouches[0].clientX - sx, dy = ev.changedTouches[0].clientY - sy; sx = null;
