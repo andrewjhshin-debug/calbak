@@ -94,6 +94,18 @@ button{font:inherit;color:inherit}
 .seg{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:12px}
 .seg button{min-height:56px;font-size:19px;border-radius:16px;border:4px solid var(--line);background:transparent;font-weight:900;cursor:pointer}
 .seg button.on{border-color:var(--red);color:var(--red)}
+.mon{cursor:pointer;-webkit-tap-highlight-color:transparent;border-radius:10px}.mon:focus-visible{outline:3px solid var(--sun);outline-offset:3px}
+.ynav{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px}
+.ynav b{font:900 36px/1 "Noto Sans KR",sans-serif;letter-spacing:-.03em}
+.ynav button{width:52px;height:52px;border-radius:50%;border:4px solid var(--line);background:none;font-size:28px;line-height:1;font-weight:900;cursor:pointer;color:var(--ink);padding:0 0 4px}
+.ynav button:disabled{opacity:.25;cursor:default}
+.mgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.mgrid button{min-height:62px;border-radius:16px;border:4px solid var(--line);background:transparent;font:900 20px "Noto Sans KR",sans-serif;cursor:pointer;color:var(--ink);transition:background-color .15s,border-color .15s}
+.mgrid button.now{border-color:var(--sun)}
+.mgrid button.on{background:var(--red);border-color:var(--red);color:#fff}
+.mgrid button:disabled{opacity:.25;cursor:default}
+.sheet.on .box{animation:up .26s cubic-bezier(.2,.8,.2,1)}@keyframes up{from{transform:translateY(24px);opacity:0}}
+@media(prefers-reduced-motion:reduce){.sheet.on .box{animation:none}}
 .btns{display:flex;gap:8px;margin-top:4px}.btns button{flex:1;min-height:58px;border-radius:16px;border:4px solid var(--line);background:transparent;font-size:19px;font-weight:900;cursor:pointer}
 .btns .go{background:var(--red);border-color:var(--red);color:#fff}
 .btns .del{flex:0 0 auto;padding:0 14px;color:var(--red)}
@@ -113,7 +125,7 @@ button{font:inherit;color:inherit}
     <div class="tabs" id="tabs" role="tablist"></div>
     <div class="top">
       <div class="bar"><div id="bar" style="width:0"></div></div>
-      <div class="cntw"><span class="mon" id="range"></span><span class="total" id="count">0 / 12</span></div>
+      <div class="cntw"><span class="mon" id="range" role="button" tabindex="0" aria-label="달 고르기"></span><span class="total" id="count">0 / 12</span></div>
       
     </div>
     <div class="grid" id="grid"></div>
@@ -129,6 +141,13 @@ button{font:inherit;color:inherit}
     <div class="seg" id="tunit"><button type="button" data-u="m">월</button><button type="button" data-u="w">주</button><button type="button" data-u="d">일</button></div>
     <div class="btns"><button type="button" class="del" id="tdel">삭제</button><button type="submit" class="go">저장</button></div>
   </form>
+</div>
+
+<div class="sheet" id="msheet" role="dialog" aria-modal="true" aria-label="달 고르기">
+  <div class="box">
+    <div class="ynav"><button type="button" id="ypre" aria-label="이전 해">‹</button><b id="ylab">2026</b><button type="button" id="ynext" aria-label="다음 해">›</button></div>
+    <div class="mgrid" id="mgrid"></div>
+  </div>
 </div>
 
 <div class="toast" id="toast" role="status">새로고침됐습니다</div>
@@ -227,9 +246,11 @@ function render(dir) {
 $('grid').addEventListener('click', ev => { const b = ev.target.closest('.cell[data-k]'); if (!b) return; const t = tab(), k = b.dataset.k;
   if (t.marks[k]) delete t.marks[k]; else { t.marks[k] = 1; popK = k; }
   save(); });
-const closeAll = () => { $('tsheet').classList.remove('on'); try { if (history.state && history.state.sheet) history.back(); } catch (e) {} };
-addEventListener('popstate', () => { $('tsheet').classList.remove('on'); });
-for (const sh of ['tsheet']) $(sh).addEventListener('click', ev => { if (ev.target === $(sh)) closeAll(); });
+const hideSheets = () => { for (const e of document.querySelectorAll('.sheet.on')) e.classList.remove('on'); };
+const openSheet = id => { $(id).classList.add('on'); try { if (!(history.state && history.state.sheet)) history.pushState({sheet: 1}, ''); } catch (e) {} };
+const closeAll = () => { hideSheets(); try { if (history.state && history.state.sheet) history.back(); } catch (e) {} };
+addEventListener('popstate', hideSheets);
+for (const sh of ['tsheet', 'msheet']) $(sh).addEventListener('click', ev => { if (ev.target === $(sh)) closeAll(); });
 
 // 탭
 let editId = null, unit = 'd';
@@ -242,9 +263,27 @@ function openTab(t) {
   $('tname').value = t ? t.name : '';
   setUnit(t ? t.u : 'd');
   $('tdel').style.display = t && S.tabs.length > 1 ? '' : 'none';
-  $('tsheet').classList.add('on');
-  try { if (!(history.state && history.state.sheet)) history.pushState({sheet: 1}, ''); } catch (e) {}
+  openSheet('tsheet');
 }
+// 달 고르기 (일 단위)
+let pickY = 0;
+const curMonth = t => { const s = parse(t.start); return new Date(s.getFullYear(), s.getMonth() + page(t), 1); };
+function drawMonths() {
+  const t = tab(), s = parse(t.start), s0 = new Date(s.getFullYear(), s.getMonth(), 1), cur = curMonth(t);
+  $('ylab').textContent = pickY + '년';
+  $('ypre').disabled = pickY <= s.getFullYear();
+  $('mgrid').innerHTML = Array.from({length: 12}, (_, i) => { const d = new Date(pickY, i, 1);
+    const cls = (+d === +cur ? 'on' : '') + (pickY === T0.getFullYear() && i === T0.getMonth() ? ' now' : '');
+    return `<button type="button" data-m="${i}" class="${cls}"${d < s0 ? ' disabled' : ''}>${i + 1}월</button>`; }).join('');
+}
+const openMonths = () => { const t = tab(); if (t.u !== 'd') return; pickY = curMonth(t).getFullYear(); drawMonths(); openSheet('msheet'); };
+$('range').addEventListener('click', openMonths);
+$('range').addEventListener('keydown', ev => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); openMonths(); } });
+$('ypre').addEventListener('click', () => { pickY--; drawMonths(); });
+$('ynext').addEventListener('click', () => { pickY++; drawMonths(); });
+$('mgrid').addEventListener('click', ev => { const b = ev.target.closest('button[data-m]'); if (!b || b.disabled) return;
+  const t = tab(), d = new Date(pickY, +b.dataset.m, 1), from = curMonth(t);
+  view.page[t.id] = mDiff(parse(t.start), d); closeAll(); render(d > from ? 1 : d < from ? -1 : 0); });
 // 꾹 눌러서 좌우로 끌면 순서 바꾸기
 let drag = null, lp = null, p0 = null, noClick = false;
 const endDrag = () => { clearTimeout(lp); p0 = null; if (!drag) return;
