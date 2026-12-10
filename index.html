@@ -245,6 +245,10 @@ $('tform').addEventListener('submit', ev => { ev.preventDefault();
 // 넘기기
 const go = d => { const i = S.tabs.findIndex(t => t.id === tab().id), j = (i + d + S.tabs.length) % S.tabs.length; view.tab = S.tabs[j].id; keepView(); render();
   const on = document.querySelector('.tab.on'); if (on) on.scrollIntoView({inline: 'center', block: 'nearest', behavior: 'smooth'}); };
+let px = null, py = 0;
+addEventListener('touchstart', ev => { if (document.querySelector('.sheet.on')) { py = null; return; } px = ev.touches[0].clientX; py = ev.touches[0].clientY; }, {passive: true});
+addEventListener('touchend', ev => { if (py === null) return; const dy = ev.changedTouches[0].clientY - py, dx = ev.changedTouches[0].clientX - px; py = null;
+  if (dy > 120 && dy > Math.abs(dx) * 2) location.reload(); }, {passive: true});
 let sx = null, sy = 0;
 $('grid').addEventListener('touchstart', ev => { sx = ev.touches[0].clientX; sy = ev.touches[0].clientY; }, {passive: true});
 $('grid').addEventListener('touchend', ev => { if (sx === null) return; const dx = ev.changedTouches[0].clientX - sx, dy = ev.changedTouches[0].clientY - sy; sx = null;
