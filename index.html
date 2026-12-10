@@ -243,7 +243,7 @@ function openTab(t) {
   $('tmove').style.display = t && S.tabs.length > 1 ? '' : 'none';
   if (t) { const i = S.tabs.indexOf(t); $('tleft').disabled = i === 0; $('tright').disabled = i === S.tabs.length - 1; }
   $('tdel').dataset.sure = ''; $('tdel').textContent = '삭제';
-  $('tsheet').classList.add('on'); setTimeout(() => $('tname').focus(), 30);
+  $('tsheet').classList.add('on');
 }
 $('tabs').addEventListener('click', ev => { const b = ev.target.closest('.tab'); if (!b) return;
   if (b.id === 'add') return openTab(null);
