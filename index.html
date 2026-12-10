@@ -29,6 +29,11 @@ button{font:inherit;color:inherit}
 .tabs::-webkit-scrollbar{display:none}
 .tab{flex:none;min-height:44px;padding:0 16px;border-radius:22px;border:3px solid var(--line);background:transparent;font-weight:900;font-size:15px;cursor:pointer;white-space:nowrap}
 .tab.on{background:var(--red);border-color:var(--red);color:#fff}
+.tab .pen{display:inline-block;margin-left:6px;opacity:.85;font-size:13px}
+.move{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:12px}
+.move button{min-height:44px;border-radius:14px;border:3px solid var(--line);background:transparent;font-weight:900;cursor:pointer}
+.move button:disabled{opacity:.3;cursor:default}
+.lbl{display:block;font-size:13px;font-weight:900;color:var(--mute);margin:0 0 6px}
 .tab.add{width:44px;padding:0;font-size:22px;line-height:1;color:var(--mute)}
 .tab:focus-visible,.nav button:focus-visible,.cell:focus-visible{outline:3px solid var(--sun);outline-offset:3px}
 .top{display:flex;justify-content:space-between;align-items:center;gap:8px}
@@ -108,9 +113,13 @@ button{font:inherit;color:inherit}
 <div class="sheet" id="tsheet" role="dialog" aria-modal="true" aria-labelledby="tt">
   <form class="box" id="tform">
     <h2 id="tt">새 목표</h2>
-    <input id="tname" maxlength="24" placeholder="목표 이름" autocomplete="off" aria-label="목표 이름">
+    <label class="lbl" for="tname">이름</label>
+    <input id="tname" maxlength="24" placeholder="예: 매일 만보" autocomplete="off">
+    <span class="lbl">단위</span>
     <div class="seg" id="tunit"><button type="button" data-u="m">월</button><button type="button" data-u="w">주</button><button type="button" data-u="d">일</button></div>
-    <input id="tstart" type="date" aria-label="시작일">
+    <label class="lbl" for="tstart">시작일</label>
+    <input id="tstart" type="date">
+    <div class="move" id="tmove"><button type="button" id="tleft">← 앞으로</button><button type="button" id="tright">뒤로 →</button></div>
     <div class="btns"><button type="button" class="del" id="tdel">삭제</button><button type="button" id="tcancel">닫기</button><button type="submit" class="go">저장</button></div>
   </form>
 </div>
@@ -190,7 +199,7 @@ function render() {
   const t = tab(), p = page(t), {out, range} = cells(t, p);
   $('title').textContent = t.name;
   document.title = t.name + ' · 캘박';
-  $('tabs').innerHTML = S.tabs.map(x => `<button class="tab${x.id === t.id ? ' on' : ''}" role="tab" aria-selected="${x.id === t.id}" data-id="${esc(x.id)}">${esc(x.name)}</button>`).join('') + '<button class="tab add" id="add" aria-label="목표 추가">+</button>';
+  $('tabs').innerHTML = S.tabs.map(x => `<button class="tab${x.id === t.id ? ' on' : ''}" role="tab" aria-selected="${x.id === t.id}" data-id="${esc(x.id)}">${esc(x.name)}${x.id === t.id ? '<span class="pen" aria-label="고치기">✎</span>' : ''}</button>`).join('') + '<button class="tab add" id="add" aria-label="목표 추가">+</button>';
   $('range').textContent = range;
   $('prev').disabled = p <= 0;
   const real = out.filter(Boolean); const cnt = real.filter(c => t.marks[c.k]).length;
@@ -226,6 +235,9 @@ function openTab(t) {
   setUnit(t ? t.u : 'd');
   $('tstart').value = t ? t.start : fmt(new Date(T0.getFullYear(), T0.getMonth(), 1));
   $('tdel').style.display = t && S.tabs.length > 1 ? '' : 'none';
+  $('tmove').style.display = t && S.tabs.length > 1 ? '' : 'none';
+  if (t) { const i = S.tabs.indexOf(t); $('tleft').disabled = i === 0; $('tright').disabled = i === S.tabs.length - 1; }
+  $('tdel').dataset.sure = ''; $('tdel').textContent = '삭제';
   $('tsheet').classList.add('on'); setTimeout(() => $('tname').focus(), 30);
 }
 $('tabs').addEventListener('click', ev => { const b = ev.target.closest('.tab'); if (!b) return;
@@ -233,7 +245,10 @@ $('tabs').addEventListener('click', ev => { const b = ev.target.closest('.tab');
   if (b.dataset.id === view.tab) return openTab(tab());
   view.tab = b.dataset.id; keepView(); render(); });
 $('tcancel').addEventListener('click', closeAll);
-$('tdel').addEventListener('click', () => { if (!editId) return; S.tabs = S.tabs.filter(t => t.id !== editId); view.tab = S.tabs[0].id; keepView(); closeAll(); save(); });
+const mv = d => { const i = S.tabs.findIndex(t => t.id === editId), j = i + d; if (i < 0 || j < 0 || j >= S.tabs.length) return; [S.tabs[i], S.tabs[j]] = [S.tabs[j], S.tabs[i]]; $('tleft').disabled = j === 0; $('tright').disabled = j === S.tabs.length - 1; save(); };
+$('tleft').addEventListener('click', () => mv(-1));
+$('tright').addEventListener('click', () => mv(1));
+$('tdel').addEventListener('click', () => { if (!editId) return; if ($('tdel').dataset.sure !== '1') { $('tdel').dataset.sure = '1'; $('tdel').textContent = '정말 삭제'; return; } S.tabs = S.tabs.filter(t => t.id !== editId); view.tab = S.tabs[0].id; keepView(); closeAll(); save(); });
 $('tform').addEventListener('submit', ev => { ev.preventDefault();
   const name = $('tname').value.trim(); if (!name) { $('tname').focus(); return; }
   const start = $('tstart').value || fmt(T0);
