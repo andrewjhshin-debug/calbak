@@ -227,7 +227,8 @@ function render(dir) {
 $('grid').addEventListener('click', ev => { const b = ev.target.closest('.cell[data-k]'); if (!b) return; const t = tab(), k = b.dataset.k;
   if (t.marks[k]) delete t.marks[k]; else { t.marks[k] = 1; popK = k; }
   save(); });
-const closeAll = () => { $('tsheet').classList.remove('on'); };
+const closeAll = () => { $('tsheet').classList.remove('on'); try { if (history.state && history.state.sheet) history.back(); } catch (e) {} };
+addEventListener('popstate', () => { $('tsheet').classList.remove('on'); });
 for (const sh of ['tsheet']) $(sh).addEventListener('click', ev => { if (ev.target === $(sh)) closeAll(); });
 
 // 탭
@@ -242,6 +243,7 @@ function openTab(t) {
   setUnit(t ? t.u : 'd');
   $('tdel').style.display = t && S.tabs.length > 1 ? '' : 'none';
   $('tsheet').classList.add('on');
+  try { if (!(history.state && history.state.sheet)) history.pushState({sheet: 1}, ''); } catch (e) {}
 }
 // 꾹 눌러서 좌우로 끌면 순서 바꾸기
 let drag = null, lp = null, p0 = null, noClick = false;
