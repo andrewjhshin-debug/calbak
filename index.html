@@ -23,9 +23,9 @@
 :root{color-scheme:light dark;--sky1:light-dark(#ffd3a1,#1b2350);--sky2:light-dark(#ffeede,#3b3a6e);--hill1:light-dark(#b9d8b0,#2c3b5a);--hill2:light-dark(#8fc29a,#22304b);--sun:light-dark(#ff9a4d,#ffc56b);--card:light-dark(#fff,#1d1f2b);--ink:light-dark(#2a2420,#f1ede6);--mute:light-dark(#9a9087,#8e8ea6);--line:light-dark(#eadfd5,#353850);--red:light-dark(#e8473a,#ff6a5a)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;height:100vh;height:100dvh;overflow:hidden;background:linear-gradient(180deg,var(--sky1),var(--sky2) 340px,var(--sky2));color:var(--ink);font:16px/1.55 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip}
+body{margin:0;height:100vh;height:100dvh;height:var(--h,100dvh);overflow:hidden;background:linear-gradient(180deg,var(--sky1),var(--sky2) 340px,var(--sky2));color:var(--ink);font:16px/1.55 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip}
 button{font:inherit;color:inherit}
-.wrap{height:100vh;height:100dvh;display:flex;flex-direction:column;padding:0 max(2vw,8px) max(2vw,8px)}
+.wrap{height:100vh;height:100dvh;height:var(--h,100dvh);display:flex;flex-direction:column;padding:0 max(2vw,8px) calc(max(2vw,8px) + env(safe-area-inset-bottom))}
 .hero{position:relative;flex:none;height:clamp(110px,19vh,200px)}
 .hero svg{position:absolute;inset:0;width:100%;height:100%}
 .brand{position:absolute;left:clamp(10px,3vw,28px);top:clamp(10px,3vh,30px);font:900 clamp(48px,min(15vw,9vh),96px)/1 "Noto Sans KR",sans-serif;color:var(--red);letter-spacing:-.04em}
@@ -125,6 +125,8 @@ button{font:inherit;color:inherit}
 <script id="data" type="application/json">{"v":2,"t":0,"tabs":[{"id":"save","name":"나는 부자가 된다","u":"m","start":"2026-12-01","marks":{}},{"id":"nofap","name":"금딸","u":"d","start":"2026-12-01","marks":{}},{"id":"gym","name":"운동","u":"w","start":"2026-12-01","marks":{}}]}</script>
 <script>
 {
+const fitH = () => document.documentElement.style.setProperty('--h', (window.visualViewport ? visualViewport.height : innerHeight) + 'px');
+fitH(); addEventListener('resize', fitH); if (window.visualViewport) visualViewport.addEventListener('resize', fitH);
 const SRC_HEAD = document.head.innerHTML;
 const SRC_BODY = document.body.innerHTML;
 const KEY = 'kalbak-v2', VKEY = 'kalbak-view';
