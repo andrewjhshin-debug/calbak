@@ -243,7 +243,8 @@ $('tform').addEventListener('submit', ev => { ev.preventDefault();
   closeAll(); save(); });
 
 // 넘기기
-const go = d => { const t = tab(); view.page[t.id] = Math.max(0, page(t) + d); render(); };
+const go = d => { const i = S.tabs.findIndex(t => t.id === tab().id), j = (i + d + S.tabs.length) % S.tabs.length; view.tab = S.tabs[j].id; keepView(); render();
+  const on = document.querySelector('.tab.on'); if (on) on.scrollIntoView({inline: 'center', block: 'nearest', behavior: 'smooth'}); };
 let sx = null, sy = 0;
 $('grid').addEventListener('touchstart', ev => { sx = ev.touches[0].clientX; sy = ev.touches[0].clientY; }, {passive: true});
 $('grid').addEventListener('touchend', ev => { if (sx === null) return; const dx = ev.changedTouches[0].clientX - sx, dy = ev.changedTouches[0].clientY - sy; sx = null;
