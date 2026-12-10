@@ -80,7 +80,11 @@ button{font:inherit;color:inherit}
 .seal.pop{animation:pop .35s cubic-bezier(.2,1.6,.4,1)}
 @keyframes pop{from{transform:rotate(var(--r)) scale(1.8);opacity:0}}
 .yr{position:absolute;top:0;right:0;font-size:14px;padding:2px 8px!important;font-weight:900;background:var(--sun);color:#fff;border-radius:9px;padding:1px 6px}
-@media(prefers-reduced-motion:reduce){.seal.pop{animation:none}.sun,.bar>div{transition:none}}
+.grid.in-r{animation:inR .28s cubic-bezier(.2,.8,.2,1)}.grid.in-l{animation:inL .28s cubic-bezier(.2,.8,.2,1)}
+@keyframes inR{from{opacity:0;transform:translateX(28px)}}@keyframes inL{from{opacity:0;transform:translateX(-28px)}}
+.total.in,.mon.in{animation:fadeUp .28s cubic-bezier(.2,.8,.2,1)}@keyframes fadeUp{from{opacity:0;transform:translateY(6px)}}
+.tab{transition:transform .15s,background-color .2s,border-color .2s,color .2s}
+@media(prefers-reduced-motion:reduce){.seal.pop,.grid.in-r,.grid.in-l,.total.in,.mon.in{animation:none}.sun,.bar>div,.tab{transition:none}}
 .sheet{position:fixed;inset:0;background:rgba(20,10,0,.35);display:none;align-items:flex-end;justify-content:center;padding:16px;z-index:5}
 .sheet.on{display:flex}
 .box{background:var(--card);width:100%;max-width:420px;border-radius:22px;padding:22px}
@@ -202,7 +206,7 @@ function cells(t, p) {
 const rot = k => -18 + ([...k].reduce((a, c) => a + c.charCodeAt(0), 0) * 7) % 22;
 let popK = null;
 
-function render() {
+function render(dir) {
   const t = tab(), p = page(t), {out, range} = cells(t, p);
   document.title = '캘린이 · ' + t.name;
   $('tabs').innerHTML = S.tabs.map(x => `<button class="tab${x.id === t.id ? ' on' : ''}" role="tab" aria-selected="${x.id === t.id}" data-id="${esc(x.id)}">${esc(x.name)}${x.id === t.id ? '<span class="pen" aria-label="고치기">✎</span>' : ''}</button>`).join('') + '<button class="tab add" id="add" aria-label="목표 추가">+</button>';
@@ -211,6 +215,7 @@ function render() {
   $('count').textContent = `${cnt} / ${real.length}`;
   $('bar').style.width = (cnt / real.length * 100) + '%';
   const g = $('grid'); g.className = 'grid' + (t.u === 'd' ? ' cal' : '') + (t.u === 'w' ? ' w' : '');
+  if (dir) { void g.offsetWidth; g.classList.add(dir > 0 ? 'in-r' : 'in-l'); for (const e of [$('count'), $('range')]) { e.classList.remove('in'); void e.offsetWidth; e.classList.add('in'); } }
   g.innerHTML = (t.u === 'd' ? ['월','화','수','목','금','토','일'].map((w, i) => `<div class="wd${i === 6 ? ' sun-d' : ''}">${w}</div>`).join('') : '') +
     out.map(c => !c ? '<span class="cell blank"></span>' : `<button class="cell${c.now ? ' now' : ''}${c.fut ? ' fut' : ''}" data-k="${c.k}" aria-label="${c.full}${t.marks[c.k] ? ' 도장' : ''}">
       <span class="slot">${t.marks[c.k] ? `<span class="seal${popK === c.k ? ' pop' : ''}" style="--r:${rot(c.k)}deg"><i>${c.sl}</i></span>` : `<span class="m">${c.l}</span>`}</span>
@@ -257,7 +262,8 @@ $('tabs').addEventListener('contextmenu', ev => ev.preventDefault());
 $('tabs').addEventListener('click', ev => { if (noClick) { noClick = false; return; } const b = ev.target.closest('.tab'); if (!b) return;
   if (b.id === 'add') return openTab(null);
   if (b.dataset.id === view.tab) return openTab(tab());
-  view.tab = b.dataset.id; keepView(); render(); });
+  const from = S.tabs.findIndex(t => t.id === view.tab), to = S.tabs.findIndex(t => t.id === b.dataset.id);
+  view.tab = b.dataset.id; keepView(); render(to > from ? 1 : -1); });
 $('tform').addEventListener('submit', ev => { ev.preventDefault();
   const name = $('tname').value.trim();
   if (!name) { if (editId && S.tabs.length > 1) { S.tabs = S.tabs.filter(t => t.id !== editId); view.tab = S.tabs[0].id; keepView(); closeAll(); save(); } else $('tname').focus(); return; }
@@ -267,7 +273,7 @@ $('tform').addEventListener('submit', ev => { ev.preventDefault();
   closeAll(); save(); });
 
 // 넘기기
-const go = d => { const i = S.tabs.findIndex(t => t.id === tab().id), j = (i + d + S.tabs.length) % S.tabs.length; view.tab = S.tabs[j].id; keepView(); render();
+const go = d => { const i = S.tabs.findIndex(t => t.id === tab().id), j = (i + d + S.tabs.length) % S.tabs.length; view.tab = S.tabs[j].id; keepView(); render(d);
   const on = document.querySelector('.tab.on'); if (on) on.scrollIntoView({inline: 'center', block: 'nearest', behavior: 'smooth'}); };
 const refresh = () => { try { sessionStorage.setItem('calbak-refreshed', '1'); } catch (e) {} location.reload(); };
 $('sun').addEventListener('click', refresh);
