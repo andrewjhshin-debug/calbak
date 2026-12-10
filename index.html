@@ -47,9 +47,9 @@ button{font:inherit;color:inherit}
 .nav{display:flex;align-items:center;gap:8px}
 .nav button{width:54px;height:54px;border:4px solid var(--line);background:none;font-size:32px;line-height:1;font-weight:900;cursor:pointer;border-radius:50%;color:var(--ink);padding:0 0 4px}
 .nav button:disabled{opacity:.25;cursor:default}
-.mon{font:900 clamp(30px,8vw,44px)/1 "Noto Sans KR",sans-serif;color:var(--red);white-space:nowrap;margin-right:10px}.mon:empty{display:none}
+.mon{font:900 clamp(30px,8.5vw,46px)/1 "Noto Sans KR",sans-serif;color:var(--red);white-space:nowrap;margin-right:.3em;letter-spacing:-.03em}.mon:empty{display:none}
 .cntw{display:flex;align-items:baseline}
-.total{font:900 clamp(44px,12vw,68px)/1 "Noto Sans KR",sans-serif;letter-spacing:-.03em;white-space:nowrap}
+.total{font:900 clamp(30px,8.5vw,46px)/1 "Noto Sans KR",sans-serif;letter-spacing:-.03em;white-space:nowrap}
 .bar{flex:1;height:18px;border-radius:12px;background:var(--line);overflow:hidden}.bar>div{height:100%;background:linear-gradient(90deg,var(--sun),var(--red));border-radius:9px;transition:width .6s}
 .grid{flex:1;min-height:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-rows:minmax(0,1fr);gap:clamp(2px,1vw,14px);margin-top:12px}
 @media(max-width:420px){.grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
@@ -60,6 +60,7 @@ button{font:inherit;color:inherit}
 .cell{position:relative;appearance:none;background:none;border:0;padding:0;cursor:pointer;display:grid;place-items:center;container-type:size;border-radius:16px}
 .cell.blank{visibility:hidden}
 .slot{position:relative;width:min(100cqw,100cqh);aspect-ratio:1;border-radius:50%;border:5px dashed var(--line);display:grid;place-items:center;transition:transform .15s}
+.cal .m{font-size:clamp(16px,38cqmin,30px)}
 .cal .slot{border-width:3px;border-style:solid;border-color:transparent}
 .cell:hover .slot{transform:scale(1.05)}
 .cell.fut{opacity:.45}
