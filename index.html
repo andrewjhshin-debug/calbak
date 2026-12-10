@@ -127,7 +127,7 @@ button{font:inherit;color:inherit}
     <input id="tname" maxlength="24" autocomplete="off">
     <span class="lbl">단위</span>
     <div class="seg" id="tunit"><button type="button" data-u="m">월</button><button type="button" data-u="w">주</button><button type="button" data-u="d">일</button></div>
-    <div class="btns"><button type="submit" class="go">저장</button></div>
+    <div class="btns"><button type="button" class="del" id="tdel">삭제</button><button type="submit" class="go">저장</button></div>
   </form>
 </div>
 
@@ -233,12 +233,14 @@ for (const sh of ['tsheet']) $(sh).addEventListener('click', ev => { if (ev.targ
 // 탭
 let editId = null, unit = 'd';
 const setUnit = u => { unit = u; for (const b of $('tunit').children) b.classList.toggle('on', b.dataset.u === u); };
+$('tdel').addEventListener('click', () => { if (!editId || S.tabs.length < 2) return; S.tabs = S.tabs.filter(t => t.id !== editId); view.tab = S.tabs[0].id; keepView(); closeAll(); save(); });
 $('tunit').addEventListener('click', ev => { const b = ev.target.closest('button'); if (b) setUnit(b.dataset.u); });
 function openTab(t) {
   editId = t ? t.id : null;
   $('tt').textContent = t ? '목표 고치기' : '새 목표';
   $('tname').value = t ? t.name : '';
   setUnit(t ? t.u : 'd');
+  $('tdel').style.display = t && S.tabs.length > 1 ? '' : 'none';
   $('tsheet').classList.add('on');
 }
 // 꾹 눌러서 좌우로 끌면 순서 바꾸기
