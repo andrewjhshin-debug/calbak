@@ -25,7 +25,7 @@
 body{margin:0;min-height:100vh;background:linear-gradient(180deg,var(--sky1),var(--sky2) 340px,var(--sky2));color:var(--ink);font:16px/1.55 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip}
 button{font:inherit;color:inherit}
 .wrap{min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;padding:0 max(3vw,12px) max(3vw,12px)}
-.hero{position:relative;flex:none;height:clamp(210px,32vh,290px)}
+.hero{position:relative;flex:none;height:clamp(170px,26vh,250px)}
 .hero svg{position:absolute;inset:0;width:100%;height:100%}
 .brand{position:absolute;left:0;top:clamp(10px,2.5vw,18px);font:900 clamp(72px,21vw,124px)/.88 "Noto Sans KR",sans-serif;color:var(--red);letter-spacing:-.04em}
 .hero h1{position:absolute;left:4px;right:30%;top:clamp(80px,22vw,128px);margin:0;font:900 clamp(26px,6.8vw,38px)/1.1 "Noto Sans KR",sans-serif;letter-spacing:-.02em;text-wrap:balance}
@@ -42,7 +42,7 @@ button{font:inherit;color:inherit}
 .lbl{display:block;font-size:13px;font-weight:900;color:var(--mute);margin:0 0 6px}
 .tab.add{width:54px;padding:0;font-size:28px;line-height:1;color:var(--mute)}
 .tab:focus-visible,.nav button:focus-visible,.cell:focus-visible{outline:3px solid var(--sun);outline-offset:3px}
-.top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.top{display:flex;justify-content:flex-end;align-items:center;gap:8px}
 .nav{display:flex;align-items:center;gap:8px}
 .nav button{width:54px;height:54px;border:4px solid var(--line);background:none;font-size:32px;line-height:1;font-weight:900;cursor:pointer;border-radius:50%;color:var(--ink);padding:0 0 4px}
 .nav button:disabled{opacity:.25;cursor:default}
@@ -63,7 +63,7 @@ button{font:inherit;color:inherit}
 .cell:hover .slot{transform:scale(1.05)}
 .cell.fut{opacity:.45}
 .m{font:900 clamp(16px,30cqmin,60px)/1 "Noto Sans KR",sans-serif;color:var(--mute);white-space:nowrap}
-.w .m,.w .seal i{font-size:clamp(13px,19cqmin,38px)}
+.w .m{font-size:clamp(13px,19cqmin,38px)}.w .seal i{font-size:clamp(12px,16cqmin,32px)}
 .cell.now .slot{border:6px solid var(--sun);background:color-mix(in srgb,var(--sun) 12%,transparent)}.cell.now .m{color:var(--ink)}
 .seal{position:absolute;inset:3%;border-radius:50%;border:clamp(3px,8cqmin,9px) solid var(--red);color:var(--red);display:grid;place-items:center;align-content:center;transform:rotate(var(--r,-12deg));background:color-mix(in srgb,var(--red) 8%,transparent)}
 .seal::before{content:"";position:absolute;inset:9%;border-radius:50%;border:clamp(1.5px,3cqmin,3.5px) solid var(--red)}
@@ -97,13 +97,12 @@ button{font:inherit;color:inherit}
       <path d="M0 195 C90 170 170 185 250 198 S360 180 400 186 V220 H0Z" fill="var(--hill2)"/>
     </svg>
     <div class="brand">2027</div>
-    <h1 id="title">나는 부자가 된다</h1>
   </div>
   <div class="card">
     <div class="tabs" id="tabs" role="tablist"></div>
     <div class="top">
       <div class="cntw"><span class="mon" id="range"></span><span class="total" id="count">0 / 12</span></div>
-      <div class="nav"><button id="prev" aria-label="이전">‹</button><button id="next" aria-label="다음">›</button></div>
+      
     </div>
     <div class="bar"><div id="bar" style="width:0"></div></div>
     <div class="grid" id="grid"></div>
@@ -204,11 +203,9 @@ let popK = null;
 
 function render() {
   const t = tab(), p = page(t), {out, range} = cells(t, p);
-  $('title').textContent = t.name;
   document.title = '2027 · ' + t.name;
   $('tabs').innerHTML = S.tabs.map(x => `<button class="tab${x.id === t.id ? ' on' : ''}" role="tab" aria-selected="${x.id === t.id}" data-id="${esc(x.id)}">${esc(x.name)}${x.id === t.id ? '<span class="pen" aria-label="고치기">✎</span>' : ''}</button>`).join('') + '<button class="tab add" id="add" aria-label="목표 추가">+</button>';
   $('range').textContent = range;
-  $('prev').disabled = p <= 0;
   const real = out.filter(Boolean); const cnt = real.filter(c => t.marks[c.k]).length;
   $('count').textContent = `${cnt} / ${real.length}`;
   $('bar').style.width = (cnt / real.length * 100) + '%';
@@ -265,8 +262,10 @@ $('tform').addEventListener('submit', ev => { ev.preventDefault();
 
 // 넘기기
 const go = d => { const t = tab(); view.page[t.id] = Math.max(0, page(t) + d); render(); };
-$('prev').addEventListener('click', () => go(-1));
-$('next').addEventListener('click', () => go(1));
+let sx = null, sy = 0;
+$('grid').addEventListener('touchstart', ev => { sx = ev.touches[0].clientX; sy = ev.touches[0].clientY; }, {passive: true});
+$('grid').addEventListener('touchend', ev => { if (sx === null) return; const dx = ev.changedTouches[0].clientX - sx, dy = ev.changedTouches[0].clientY - sy; sx = null;
+  if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) go(dx < 0 ? 1 : -1); }, {passive: true});
 document.addEventListener('keydown', ev => { if (ev.key === 'Escape') closeAll();
   if (document.querySelector('.sheet.on') || /INPUT/.test(document.activeElement.tagName)) return;
   if (ev.key === 'ArrowLeft') go(-1); if (ev.key === 'ArrowRight') go(1); });
