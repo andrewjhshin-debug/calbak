@@ -214,7 +214,7 @@ function render() {
   const g = $('grid'); g.className = 'grid' + (t.u === 'd' ? ' cal' : '') + (t.u === 'w' ? ' w' : '');
   g.innerHTML = (t.u === 'd' ? ['월','화','수','목','금','토','일'].map((w, i) => `<div class="wd${i === 6 ? ' sun-d' : ''}">${w}</div>`).join('') : '') +
     out.map(c => !c ? '<span class="cell blank"></span>' : `<button class="cell${c.now ? ' now' : ''}${c.fut ? ' fut' : ''}" data-k="${c.k}" aria-label="${c.full}${t.marks[c.k] ? ' 도장' : ''}">
-      <span class="slot">${t.marks[c.k] ? `<span class="seal${popK === c.k ? ' pop' : ''}" style="--r:${rot(c.k)}deg"><i>${c.sl}</i><small>박</small></span>` : `<span class="m">${c.l}</span>`}</span>
+      <span class="slot">${t.marks[c.k] ? `<span class="seal${popK === c.k ? ' pop' : ''}" style="--r:${rot(c.k)}deg"><i>${c.sl}</i></span>` : `<span class="m">${c.l}</span>`}</span>
       ${c.y ? `<span class="yr">${c.y}</span>` : ''}</button>`).join('');
   popK = null;
 }
