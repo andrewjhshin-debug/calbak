@@ -10,8 +10,8 @@
 <link rel="apple-touch-icon" href="icon-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<title>2027</title>
-<meta name="claude:search" content="A minimal habit and goal stamp calendar. Each tab is one goal with its own period, monthly, weekly or daily, and tapping a slot presses a red seal onto it like a loyalty card. A sun rises over the hills as the page fills. Called CALBAK. Also a habit tracker, stamp calendar, 도장 달력 or 챌린지 캘린더.">
+<title>캘린이</title>
+<meta name="claude:search" content="A minimal habit and goal stamp calendar. Each tab is one goal with its own period, monthly, weekly or daily, and tapping a slot presses a red seal onto it like a loyalty card. A sun rises over the hills as the page fills. Called 캘린이. Also a habit tracker, stamp calendar, 도장 달력 or 챌린지 캘린더.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;700;900&display=swap" rel="stylesheet">
 <style>
@@ -204,7 +204,7 @@ let popK = null;
 
 function render() {
   const t = tab(), p = page(t), {out, range} = cells(t, p);
-  document.title = '2027 · ' + t.name;
+  document.title = '캘린이 · ' + t.name;
   $('tabs').innerHTML = S.tabs.map(x => `<button class="tab${x.id === t.id ? ' on' : ''}" role="tab" aria-selected="${x.id === t.id}" data-id="${esc(x.id)}">${esc(x.name)}${x.id === t.id ? '<span class="pen" aria-label="고치기">✎</span>' : ''}</button>`).join('') + '<button class="tab add" id="add" aria-label="목표 추가">+</button>';
   $('range').textContent = range;
   const real = out.filter(Boolean); const cnt = real.filter(c => t.marks[c.k]).length;
