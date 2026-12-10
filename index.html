@@ -71,6 +71,7 @@ button{font:inherit;color:inherit}
 .cell.fut{opacity:.45}
 .m{font:900 clamp(16px,30cqmin,60px)/1 "Noto Sans KR",sans-serif;color:var(--mute);white-space:nowrap}
 .w .m{font-size:clamp(13px,19cqmin,38px)}.w .seal i{font-size:clamp(12px,16cqmin,32px)}
+.mo .m{display:inline-block;font-size:clamp(17px,25cqmin,50px);color:var(--sun);transform:rotate(-10deg);letter-spacing:-.03em}.mo .cell.now .m{color:var(--red)}.mo .seal i{font-size:clamp(13px,17cqmin,34px)}.mo .cell.fut{opacity:.8}
 .cell.now .slot{border:6px solid var(--sun);background:color-mix(in srgb,var(--sun) 12%,transparent)}.cell.now .m{color:var(--ink)}
 .seal{position:absolute;inset:3%;border-radius:50%;border:clamp(3px,8cqmin,9px) solid var(--red);color:var(--red);display:grid;place-items:center;align-content:center;transform:rotate(var(--r,-12deg));background:color-mix(in srgb,var(--red) 8%,transparent)}
 .seal::before{content:"";position:absolute;inset:9%;border-radius:50%;border:clamp(1.5px,3cqmin,3.5px) solid var(--red)}
@@ -233,7 +234,7 @@ function render(dir) {
   const real = out.filter(Boolean); const cnt = real.filter(c => t.marks[c.k]).length;
   $('count').textContent = `${cnt} / ${real.length}`;
   $('bar').style.width = (cnt / real.length * 100) + '%';
-  const g = $('grid'); g.className = 'grid' + (t.u === 'd' ? ' cal' : '') + (t.u !== 'd' ? ' w' : '');
+  const g = $('grid'); g.className = 'grid' + (t.u === 'd' ? ' cal' : '') + (t.u !== 'd' ? ' w' : '') + (t.u === 'm' ? ' mo' : '');
   if (dir) { void g.offsetWidth; g.classList.add(dir > 0 ? 'in-r' : 'in-l'); for (const e of [$('count'), $('range')]) { e.classList.remove('in'); void e.offsetWidth; e.classList.add('in'); } }
   g.innerHTML = (t.u === 'd' ? ['월','화','수','목','금','토','일'].map((w, i) => `<div class="wd${i === 6 ? ' sun-d' : ''}">${w}</div>`).join('') : '') +
     out.map(c => !c ? '<span class="cell blank"></span>' : `<button class="cell${c.now ? ' now' : ''}${c.fut ? ' fut' : ''}" data-k="${c.k}" aria-label="${c.full}${t.marks[c.k] ? ' 도장' : ''}">
