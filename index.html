@@ -98,7 +98,7 @@ button{font:inherit;color:inherit}
 <body>
 <div class="wrap">
   <div class="hero">
-    <div class="sun" id="sun" role="button" tabindex="0" aria-label="새로고침" style="transform:translateY(22px)"></div>
+    <div class="sun" id="sun" role="button" tabindex="0" aria-label="새로고침"></div>
     <svg viewBox="0 0 400 220" preserveAspectRatio="none" aria-hidden="true">
       <path d="M0 170 C80 130 150 150 220 165 S340 140 400 150 V220 H0Z" fill="var(--hill1)"/>
       <path d="M0 195 C90 170 170 185 250 198 S360 180 400 186 V220 H0Z" fill="var(--hill2)"/>
@@ -210,7 +210,6 @@ function render() {
   const real = out.filter(Boolean); const cnt = real.filter(c => t.marks[c.k]).length;
   $('count').textContent = `${cnt} / ${real.length}`;
   $('bar').style.width = (cnt / real.length * 100) + '%';
-  $('sun').style.transform = `translateY(${22 - cnt / real.length * 50}px)`;
   const g = $('grid'); g.className = 'grid' + (t.u === 'd' ? ' cal' : '') + (t.u === 'w' ? ' w' : '');
   g.innerHTML = (t.u === 'd' ? ['월','화','수','목','금','토','일'].map((w, i) => `<div class="wd${i === 6 ? ' sun-d' : ''}">${w}</div>`).join('') : '') +
     out.map(c => !c ? '<span class="cell blank"></span>' : `<button class="cell${c.now ? ' now' : ''}${c.fut ? ' fut' : ''}" data-k="${c.k}" aria-label="${c.full}${t.marks[c.k] ? ' 도장' : ''}">
