@@ -222,8 +222,8 @@ function render() {
 // 도장
 let cur = null;
 $('grid').addEventListener('click', ev => { const b = ev.target.closest('.cell[data-k]'); if (!b) return; const t = tab(), k = b.dataset.k;
-  if (t.marks[k]) { cur = k; $('st').textContent = b.getAttribute('aria-label').replace(' 도장', ''); $('sheet').classList.add('on'); setTimeout(() => $('keep').focus(), 30); }
-  else { t.marks[k] = 1; popK = k; save(); } });
+  if (t.marks[k]) delete t.marks[k]; else { t.marks[k] = 1; popK = k; }
+  save(); });
 const closeAll = () => { $('sheet').classList.remove('on'); $('tsheet').classList.remove('on'); cur = null; };
 $('keep').addEventListener('click', closeAll);
 $('form').addEventListener('submit', ev => { ev.preventDefault(); if (cur) { delete tab().marks[cur]; closeAll(); save(); } });
