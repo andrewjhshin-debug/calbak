@@ -218,7 +218,7 @@ const FRESH = JSON.parse($('data').textContent);
 const DEF = ['save', 'nofap', 'gym', ...FRESH.tabs.map(t => t.id)];
 const isDef = x => !x || !x.tabs || x.tabs.every(t => DEF.includes(t.id) && !Object.keys(t.marks || {}).length);
 // 빈 기본 탭(예전 3개)뿐이면 새 탭 묶음으로
-if (isDef(S) && S.tabs.map(t => t.id).join() !== FRESH.tabs.map(t => t.id).join()) { S = JSON.parse(JSON.stringify(FRESH)); try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
+if (isDef(S) && S.tabs.every(t => ['save', 'nofap', 'gym'].includes(t.id))) { S = JSON.parse(JSON.stringify(FRESH)); try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
 let view = {tab: S.tabs[0].id, page: {}};
 try { const v = JSON.parse(localStorage.getItem(VKEY) || 'null'); if (v && v.tab) view.tab = v.tab; } catch (e) {}
 const tab = () => S.tabs.find(t => t.id === view.tab) || S.tabs[0];
@@ -409,7 +409,7 @@ async function recover() {
       if (!isDef(r)) { S = r; S.t = Date.now(); localSave(); view.page = {}; if (!S.tabs.some(t => t.id === view.tab)) { view.tab = S.tabs[0].id; keepView(); } render(); push(); toast('복구했습니다'); return true; } } } catch (e) {}
   return false; }
 async function pull() { if (!G || !G.id || busy) return; busy = true;
-  try { const r = await remote(); if (isDef(S) && isDef(r)) await recover(); else if (isDef(r) && !isDef(S)) push(); else if (r && (r.t || 0) > (S.t || 0)) adopt(r); else if (!r || (S.t || 0) > (r.t || 0)) push(); } catch (e) {} busy = false; }
+  try { const r = await remote(); if (isDef(S) && isDef(r)) { if (!(await recover())) { if ((S.t || 0) > ((r && r.t) || 0)) push(); else if (r && r.tabs && (r.t || 0) > (S.t || 0) && !r.tabs.every(t => ['save', 'nofap', 'gym'].includes(t.id))) adopt(r); } } else if (isDef(r) && !isDef(S)) push(); else if (r && (r.t || 0) > (S.t || 0)) adopt(r); else if (!r || (S.t || 0) > (r.t || 0)) push(); } catch (e) {} busy = false; }
 async function connect(tok) {
   G = {tok}; const list = await gh('/gists?per_page=100'); const g = list.find(x => x.files && x.files[FN] && x.description === '캘린이');
   if (g) { G.id = g.id; const r = await remote();
