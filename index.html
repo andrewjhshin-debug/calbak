@@ -392,11 +392,27 @@ const remote = async () => { const g = await gh('/gists/' + G.id); const f = g.f
   return JSON.parse(f.truncated ? await (await fetch(f.raw_url, {cache: 'no-store'})).text() : f.content); };
 function push() { if (!G || !G.id) return; clearTimeout(ptimer); ptimer = setTimeout(async () => {
   try { await gh('/gists/' + G.id, 'PATCH', {files: {[FN]: {content: JSON.stringify(S)}}}); } catch (e) {} }, 1200); }
+const DEF = ['save', 'nofap', 'gym'];
+const isDef = x => !x || !x.tabs || x.tabs.every(t => DEF.includes(t.id) && !Object.keys(t.marks || {}).length);
+const localSave = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
+const merge = (a, b) => { const out = JSON.parse(JSON.stringify(a));
+  for (const t of b.tabs) { const o = out.tabs.find(x => x.id === t.id); if (o) Object.assign(o.marks, t.marks); else out.tabs.push(JSON.parse(JSON.stringify(t))); }
+  return out; };
+// 기본 탭만 남았으면 gist 예전 기록에서 가장 최근의 진짜 기록을 찾아 되살림
+async function recover() {
+  try { const hist = await gh('/gists/' + G.id + '/commits?per_page=100');
+    for (const h of hist) { const v = await gh('/gists/' + G.id + '/' + h.version); const f = v.files && v.files[FN]; if (!f) continue;
+      let r; try { r = JSON.parse(f.content); } catch (e) { continue; }
+      if (!isDef(r)) { S = r; S.t = Date.now(); localSave(); view.page = {}; if (!S.tabs.some(t => t.id === view.tab)) { view.tab = S.tabs[0].id; keepView(); } render(); push(); toast('복구했습니다'); return true; } } } catch (e) {}
+  return false; }
 async function pull() { if (!G || !G.id || busy) return; busy = true;
-  try { const r = await remote(); if (r && (r.t || 0) > (S.t || 0)) adopt(r); else if (!r || (S.t || 0) > (r.t || 0)) push(); } catch (e) {} busy = false; }
+  try { const r = await remote(); if (isDef(S) && isDef(r)) await recover(); else if (isDef(r) && !isDef(S)) push(); else if (r && (r.t || 0) > (S.t || 0)) adopt(r); else if (!r || (S.t || 0) > (r.t || 0)) push(); } catch (e) {} busy = false; }
 async function connect(tok) {
   G = {tok}; const list = await gh('/gists?per_page=100'); const g = list.find(x => x.files && x.files[FN] && x.description === '캘린이');
-  if (g) { G.id = g.id; adopt(await remote()); }
+  if (g) { G.id = g.id; const r = await remote();
+    if (isDef(r)) { if (isDef(S)) await recover(); else { S.t = Date.now(); localSave(); push(); } }
+    else if (isDef(S)) adopt(r);
+    else { S = merge(r, S); S.t = Date.now(); localSave(); render(); push(); } }
   else { if (!S.t) S.t = Date.now(); G.id = (await gh('/gists', 'POST', {description: '캘린이', public: false, files: {[FN]: {content: JSON.stringify(S)}}})).id; }
   keepG(); }
 const openSync = () => { $('stok').type = 'password'; $('st').textContent = G ? '연동됨' : '연동'; $('stok').value = G ? G.tok : ''; $('soff').style.display = $('slink').style.display = G ? '' : 'none'; openSheet('ssheet'); };
