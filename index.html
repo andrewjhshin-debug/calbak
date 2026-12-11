@@ -20,12 +20,11 @@
    PICTURE: 언덕 너머 떠오르는 해, 그 아래 도장판(월·주) 또는 미니 달력(일)
    COLOUR and TYPE: 새벽 하늘, 흰 카드, 주홍 도장 / Noto Sans KR 900
    LAYOUT: 하늘 위, 카드가 화면 끝까지, 탭은 가로 스크롤 */
-:root{color-scheme:light dark;--sky1:light-dark(#ffd3a1,#1b2350);--sky2:light-dark(#ffeede,#3b3a6e);--hill1:light-dark(#b9d8b0,#2c3b5a);--hill2:light-dark(#8fc29a,#22304b);--sun:light-dark(#ff9a4d,#ffc56b);--card:light-dark(#fff,#1d1f2b);--ink:light-dark(#2a2420,#f1ede6);--mute:light-dark(#9a9087,#8e8ea6);--line:light-dark(#eadfd5,#353850);--red:light-dark(#e8473a,#ff6a5a)}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+:root{color-scheme:light;--sky1:light-dark(#ffd3a1,#1b2350);--sky2:light-dark(#ffeede,#3b3a6e);--hill1:light-dark(#b9d8b0,#2c3b5a);--hill2:light-dark(#8fc29a,#22304b);--sun:light-dark(#ff9a4d,#ffc56b);--card:light-dark(#fff,#1d1f2b);--ink:light-dark(#2a2420,#f1ede6);--mute:light-dark(#9a9087,#8e8ea6);--line:light-dark(#eadfd5,#353850);--red:light-dark(#e8473a,#ff6a5a)}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;height:100vh;height:100dvh;height:var(--h,100dvh);overflow:hidden;background:linear-gradient(180deg,var(--sky1),var(--sky2) 340px,var(--sky2));color:var(--ink);font:16px/1.55 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip}
 button{font:inherit;color:inherit}
-.wrap{height:100vh;height:100dvh;height:var(--h,100dvh);display:flex;flex-direction:column;padding:0 max(2vw,8px) calc(max(2vw,8px) + env(safe-area-inset-bottom))}
+.wrap{max-width:480px;margin:0 auto;height:100vh;height:100dvh;height:var(--h,100dvh);display:flex;flex-direction:column;padding:0 max(2vw,8px) calc(max(2vw,8px) + env(safe-area-inset-bottom))}
 .hero{position:relative;flex:none;height:clamp(118px,20vh,210px)}
 .hero svg{position:absolute;inset:0;width:100%;height:100%}
 .brand{position:absolute;left:clamp(10px,3vw,28px);top:clamp(10px,3vh,30px);font:900 clamp(52px,min(17vw,10vh),108px)/1 "Noto Sans KR",sans-serif;color:var(--ink);letter-spacing:-.04em}
@@ -56,9 +55,7 @@ button{font:inherit;color:inherit}
 .cntw{display:flex;align-items:baseline}
 .total{font:900 clamp(30px,8.5vw,46px)/1 "Noto Sans KR",sans-serif;letter-spacing:-.03em;white-space:nowrap}
 .bar{flex:1;height:18px;border-radius:12px;background:var(--line);overflow:hidden}.bar>div{height:100%;background:linear-gradient(90deg,var(--sun),var(--red));border-radius:9px;transition:width .6s}
-.grid{flex:1;min-height:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-rows:minmax(0,1fr);gap:clamp(2px,1vw,14px);margin-top:12px}
-@media(max-width:420px){.grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
-@media(min-width:900px) and (max-height:900px){.grid{grid-template-columns:repeat(6,minmax(0,1fr))}}
+.grid{flex:1;min-height:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:minmax(0,1fr);gap:clamp(2px,1vw,14px);margin-top:12px}
 .grid.cal{grid-template-columns:repeat(7,minmax(0,1fr));grid-template-rows:auto;grid-auto-rows:minmax(0,1fr);gap:clamp(3px,1.2vw,10px)}
 .wd{text-align:center;font-size:17px;font-weight:900;color:var(--mute);padding-bottom:2px}
 .wd.sun-d{color:var(--red)}
@@ -159,7 +156,7 @@ button{font:inherit;color:inherit}
     <label class="lbl" for="stok">GitHub 토큰</label>
     <input id="stok" type="password" autocomplete="off" spellcheck="false">
     <a class="lnk" id="snew" href="https://github.com/settings/tokens/new?scopes=gist&amp;description=%EC%BA%98%EB%A6%B0%EC%9D%B4" target="_blank" rel="noopener">토큰 만들기</a>
-    <div class="btns"><button type="button" class="del" id="soff">끊기</button><button type="submit" class="go">연결</button></div>
+    <div class="btns"><button type="button" class="del" id="soff">끊기</button><button type="button" id="slink">링크 복사</button><button type="submit" class="go">연결</button></div>
   </form>
 </div>
 
@@ -383,7 +380,7 @@ async function connect(tok) {
   if (g) { G.id = g.id; adopt(await remote()); }
   else { if (!S.t) S.t = Date.now(); G.id = (await gh('/gists', 'POST', {description: '캘린이', public: false, files: {[FN]: {content: JSON.stringify(S)}}})).id; }
   keepG(); }
-const openSync = () => { $('st').textContent = G ? '연동됨' : '연동'; $('stok').value = G ? G.tok : ''; $('soff').style.display = G ? '' : 'none'; openSheet('ssheet'); };
+const openSync = () => { $('stok').type = 'password'; $('st').textContent = G ? '연동됨' : '연동'; $('stok').value = G ? G.tok : ''; $('soff').style.display = $('slink').style.display = G ? '' : 'none'; openSheet('ssheet'); };
 $('brand').addEventListener('click', openSync);
 $('brand').addEventListener('keydown', ev => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); openSync(); } });
 $('soff').addEventListener('click', () => { G = null; keepG(); closeAll(); toast('연동을 끊었습니다'); });
@@ -392,6 +389,11 @@ $('sform').addEventListener('submit', async ev => { ev.preventDefault(); const t
   const old = G; try { await connect(tok); closeAll(); toast('연동했습니다'); } catch (e) { G = old; toast('연동 실패'); } });
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') pull(); });
 addEventListener('online', pull);
+addEventListener('hashchange', () => location.reload());
+$('slink').addEventListener('click', async () => { const u = location.origin + location.pathname + '#sync=' + encodeURIComponent(G.tok);
+  try { await navigator.clipboard.writeText(u); toast('링크를 복사했습니다'); } catch (e) { $('stok').type = 'text'; $('stok').value = u; $('stok').select(); } });
+{ const m = location.hash.match(/sync=([^&]+)/); if (m) { history.replaceState(history.state, '', location.pathname + location.search); const tok = decodeURIComponent(m[1]);
+  if (!G || G.tok !== tok) { const old = G; connect(tok).then(() => toast('연동했습니다'), () => { G = old; toast('연동 실패'); }); } } }
 
 render();
 pull();
