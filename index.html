@@ -34,7 +34,11 @@ button{font:inherit;color:inherit}
 .toast{position:fixed;left:50%;top:60%;transform:translate(-50%,-8px);z-index:9;background:var(--card);color:var(--ink);border:3px solid var(--sun);border-radius:10px;padding:8px 18px;font-weight:900;font-size:16px;white-space:nowrap;opacity:0;pointer-events:none;transition:opacity .25s,transform .25s}
 .toast.on{opacity:1;transform:translate(-50%,0)}
 .card{position:relative;z-index:2;flex:1;min-height:0;display:flex;flex-direction:column;margin-top:-18px;background:var(--card);border-radius:24px;padding:clamp(12px,3vw,28px) clamp(8px,2.5vw,28px);box-shadow:0 24px 50px -28px rgba(120,60,20,.45)}
-.tabs{flex:none;display:flex;gap:10px;overflow-x:auto;scrollbar-width:none;margin:0 -4px 10px;padding:2px 4px}
+.tabsw{flex:none;display:flex;align-items:center;gap:6px;margin:0 -4px 10px}
+.tabs{flex:1;min-width:0;display:flex;gap:10px;overflow-x:auto;scrollbar-width:none;padding:2px 4px}
+.tnav{display:none;flex:none;width:44px;height:44px;border-radius:50%;border:4px solid var(--line);background:var(--card);font-size:26px;line-height:1;font-weight:900;cursor:pointer;color:var(--ink);padding:0 0 4px}
+.tnav:disabled{opacity:.25;cursor:default}.tabs.panning{cursor:grabbing}
+@media(hover:hover) and (pointer:fine){.tabsw.ovf .tnav{display:block}}
 .tabs::-webkit-scrollbar{display:none}
 .tab{flex:none;min-height:54px;padding:0 20px;border-radius:28px;border:4px solid var(--line);background:transparent;font-weight:900;font-size:18px;cursor:pointer;white-space:nowrap;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:pan-x;transition:transform .15s}
 .tabs.dragging{overflow:hidden}
@@ -116,7 +120,8 @@ body{background:linear-gradient(180deg,var(--sky1),var(--sky2) 70%)}
 .brand{left:12px;top:auto;bottom:30%;font-size:clamp(84px,12vh,136px)}
 .sun{right:10%;bottom:38%;width:clamp(64px,9vh,92px)}
 .card{display:grid;grid-template-columns:260px minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);column-gap:40px;padding:32px 40px;border-radius:32px}
-.tabs{grid-row:1/3;flex-direction:column;gap:12px;overflow:hidden auto;margin:0;padding:4px 28px 4px 4px;border-right:3px solid var(--line)}
+.tabsw{grid-row:1/3;align-items:stretch;min-height:0;margin:0}.tabsw.ovf .tnav{display:none}
+.tabs{flex-direction:column;gap:12px;overflow:hidden auto;margin:0;padding:4px 28px 4px 4px;border-right:3px solid var(--line)}
 .tab{width:100%;text-align:left;touch-action:pan-y}
 .tab.add{width:54px;text-align:center}
 .top,.grid{grid-column:2}
@@ -140,7 +145,7 @@ body{background:linear-gradient(180deg,var(--sky1),var(--sky2) 70%)}
     <div class="brand" id="brand" role="button" tabindex="0" aria-label="연동">2027</div>
   </div>
   <div class="card">
-    <div class="tabs" id="tabs" role="tablist"></div>
+    <div class="tabsw"><button type="button" class="tnav" id="tl" aria-label="왼쪽 탭">‹</button><div class="tabs" id="tabs" role="tablist"></div><button type="button" class="tnav" id="tr" aria-label="오른쪽 탭">›</button></div>
     <div class="top">
       <div class="bar"><div id="bar" style="width:0"></div></div>
       <div class="cntw"><span class="mon" id="range" role="button" tabindex="0" aria-label="달 고르기"></span><span class="total" id="count">0 / 12</span></div>
@@ -273,6 +278,7 @@ function render(dir) {
       <span class="slot">${t.marks[c.k] ? `<span class="seal${popK === c.k ? ' pop' : ''}" style="--r:${rot(c.k)}deg"><i>${c.sl}</i></span>` : `<span class="m">${c.l}</span>`}</span>
       ${c.y ? `<span class="yr">${c.y}</span>` : ''}</button>`).join('');
   popK = null;
+  navState();
 }
 
 // 도장
@@ -319,14 +325,29 @@ $('mgrid').addEventListener('click', ev => { const b = ev.target.closest('button
   view.page[t.id] = mDiff(parse(t.start), d); closeAll(); render(d > from ? 1 : d < from ? -1 : 0); });
 // 꾹 눌러서 좌우로 끌면 순서 바꾸기
 let drag = null, lp = null, p0 = null, noClick = false;
-const endDrag = () => { clearTimeout(lp); p0 = null; if (!drag) return;
+let pan = null;
+const horiz = () => getComputedStyle($('tabs')).flexDirection !== 'column';
+const navState = () => { const e = $('tabs'), w = $('tabs').parentNode; w.classList.toggle('ovf', horiz() && e.scrollWidth > e.clientWidth + 2);
+  $('tl').disabled = e.scrollLeft <= 2; $('tr').disabled = e.scrollLeft + e.clientWidth >= e.scrollWidth - 2; };
+$('tl').addEventListener('click', () => $('tabs').scrollBy({left: -$('tabs').clientWidth * .7, behavior: 'smooth'}));
+$('tr').addEventListener('click', () => $('tabs').scrollBy({left: $('tabs').clientWidth * .7, behavior: 'smooth'}));
+$('tabs').addEventListener('scroll', navState, {passive: true});
+addEventListener('resize', navState);
+$('tabs').addEventListener('wheel', ev => { if (!horiz() || !ev.deltaY || Math.abs(ev.deltaX) > Math.abs(ev.deltaY)) return; ev.preventDefault(); $('tabs').scrollLeft += ev.deltaY; }, {passive: false});
+const endDrag = () => { clearTimeout(lp); p0 = null;
+  if (pan) { pan = null; $('tabs').classList.remove('panning'); noClick = true; setTimeout(() => { noClick = false; }, 50); return; }
+  if (!drag) return;
   const ids = [...$('tabs').querySelectorAll('.tab[data-id]')].map(e => e.dataset.id);
   S.tabs = ids.map(id => S.tabs.find(t => t.id === id));
   drag.classList.remove('lift'); $('tabs').classList.remove('dragging'); drag = null; noClick = true; setTimeout(() => { noClick = false; }, 50); save(); };
 $('tabs').addEventListener('pointerdown', ev => { const b = ev.target.closest('.tab[data-id]'); if (!b) return; p0 = {x: ev.clientX, y: ev.clientY};
   clearTimeout(lp); lp = setTimeout(() => { drag = b; b.classList.add('lift'); $('tabs').classList.add('dragging'); try { b.setPointerCapture(ev.pointerId); } catch (e) {} }, 400); });
 $('tabs').addEventListener('pointermove', ev => {
-  if (!drag) { if (p0 && Math.hypot(ev.clientX - p0.x, ev.clientY - p0.y) > 8) { clearTimeout(lp); p0 = null; } return; }
+  if (!drag) { if (!p0) return;
+    if (pan) { $('tabs').scrollLeft = pan.sl - (ev.clientX - p0.x); return; }
+    if (Math.hypot(ev.clientX - p0.x, ev.clientY - p0.y) > 8) { clearTimeout(lp);
+      if (ev.pointerType === 'mouse' && horiz()) { pan = {sl: $('tabs').scrollLeft}; $('tabs').classList.add('panning'); try { $('tabs').setPointerCapture(ev.pointerId); } catch (e) {} } else p0 = null; }
+    return; }
   ev.preventDefault();
   const others = [...$('tabs').querySelectorAll('.tab[data-id]')].filter(e => e !== drag);
   const col = getComputedStyle($('tabs')).flexDirection === 'column';
