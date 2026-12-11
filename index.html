@@ -180,7 +180,7 @@ body{background:linear-gradient(180deg,var(--sky1),var(--sky2) 70%)}
 
 <div class="toast" id="toast" role="status">새로고침했습니다</div>
 
-<script id="data" type="application/json">{"v":2,"t":0,"tabs":[{"id":"save","name":"나는 부자가 된다","u":"m","start":"2026-12-01","marks":{}},{"id":"nofap","name":"금딸","u":"d","start":"2026-12-01","marks":{}},{"id":"gym","name":"운동","u":"w","start":"2026-12-01","marks":{}}]}</script>
+<script id="data" type="application/json">{"v":2,"t":0,"tabs":[{"id":"save","name":"나는 부자가 된다","u":"m","start":"2026-12-01","marks":{}},{"id":"home","name":"홈트","u":"d","start":"2026-12-01","marks":{}},{"id":"hair","name":"탈모약","u":"d","start":"2026-12-01","marks":{}},{"id":"nofap","name":"금딸","u":"d","start":"2026-12-01","marks":{}},{"id":"eye","name":"눈찜질","u":"d","start":"2026-12-01","marks":{}},{"id":"lang","name":"영어 일본어","u":"d","start":"2026-12-01","marks":{}},{"id":"nospend","name":"무지출","u":"d","start":"2026-12-01","marks":{}},{"id":"bow","name":"절","u":"d","start":"2026-12-01","marks":{}},{"id":"read","name":"독서","u":"d","start":"2026-12-01","marks":{}}]}</script>
 <script>
 {
 const fitH = () => document.documentElement.style.setProperty('--h', (window.visualViewport ? visualViewport.height : innerHeight) + 'px');
@@ -214,6 +214,11 @@ try {
   else if (!l) { const old = JSON.parse(localStorage.getItem('savings-stamp-v1') || 'null'); if (old && old.m && !S.t) migrate(old); }
 } catch (e) {}
 
+const FRESH = JSON.parse($('data').textContent);
+const DEF = ['save', 'nofap', 'gym', ...FRESH.tabs.map(t => t.id)];
+const isDef = x => !x || !x.tabs || x.tabs.every(t => DEF.includes(t.id) && !Object.keys(t.marks || {}).length);
+// 빈 기본 탭(예전 3개)뿐이면 새 탭 묶음으로
+if (isDef(S) && S.tabs.map(t => t.id).join() !== FRESH.tabs.map(t => t.id).join()) { S = JSON.parse(JSON.stringify(FRESH)); try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
 let view = {tab: S.tabs[0].id, page: {}};
 try { const v = JSON.parse(localStorage.getItem(VKEY) || 'null'); if (v && v.tab) view.tab = v.tab; } catch (e) {}
 const tab = () => S.tabs.find(t => t.id === view.tab) || S.tabs[0];
@@ -392,8 +397,6 @@ const remote = async () => { const g = await gh('/gists/' + G.id); const f = g.f
   return JSON.parse(f.truncated ? await (await fetch(f.raw_url, {cache: 'no-store'})).text() : f.content); };
 function push() { if (!G || !G.id) return; clearTimeout(ptimer); ptimer = setTimeout(async () => {
   try { await gh('/gists/' + G.id, 'PATCH', {files: {[FN]: {content: JSON.stringify(S)}}}); } catch (e) {} }, 1200); }
-const DEF = ['save', 'nofap', 'gym'];
-const isDef = x => !x || !x.tabs || x.tabs.every(t => DEF.includes(t.id) && !Object.keys(t.marks || {}).length);
 const localSave = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
 const merge = (a, b) => { const out = JSON.parse(JSON.stringify(a));
   for (const t of b.tabs) { const o = out.tabs.find(x => x.id === t.id); if (o) Object.assign(o.marks, t.marks); else out.tabs.push(JSON.parse(JSON.stringify(t))); }
