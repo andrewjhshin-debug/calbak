@@ -110,6 +110,8 @@ button{font:inherit;color:inherit}
 .btns{display:flex;gap:8px;margin-top:4px}.btns button{flex:1;min-height:58px;border-radius:16px;border:4px solid var(--line);background:transparent;font-size:19px;font-weight:900;cursor:pointer}
 .btns .go{background:var(--red);border-color:var(--red);color:#fff}
 .btns .del{flex:0 0 auto;padding:0 14px;color:var(--red)}
+.brand{cursor:pointer;-webkit-tap-highlight-color:transparent}
+.lnk{display:inline-block;margin:0 0 14px;font-weight:900;color:var(--red)}
 </style>
 </head>
 <body>
@@ -120,7 +122,7 @@ button{font:inherit;color:inherit}
       <path d="M0 170 C80 130 150 150 220 165 S340 140 400 150 V220 H0Z" fill="var(--hill1)"/>
       <path d="M0 195 C90 170 170 185 250 198 S360 180 400 186 V220 H0Z" fill="var(--hill2)"/>
     </svg>
-    <div class="brand">2027</div>
+    <div class="brand" id="brand" role="button" tabindex="0" aria-label="연동">2027</div>
   </div>
   <div class="card">
     <div class="tabs" id="tabs" role="tablist"></div>
@@ -149,6 +151,16 @@ button{font:inherit;color:inherit}
     <div class="ynav"><button type="button" id="ypre" aria-label="이전 해">‹</button><b id="ylab">2026</b><button type="button" id="ynext" aria-label="다음 해">›</button></div>
     <div class="mgrid" id="mgrid"></div>
   </div>
+</div>
+
+<div class="sheet" id="ssheet" role="dialog" aria-modal="true" aria-labelledby="st">
+  <form class="box" id="sform">
+    <h2 id="st">연동</h2>
+    <label class="lbl" for="stok">GitHub 토큰</label>
+    <input id="stok" type="password" autocomplete="off" spellcheck="false">
+    <a class="lnk" id="snew" href="https://github.com/settings/tokens/new?scopes=gist&amp;description=%EC%BA%98%EB%A6%B0%EC%9D%B4" target="_blank" rel="noopener">토큰 만들기</a>
+    <div class="btns"><button type="button" class="del" id="soff">끊기</button><button type="submit" class="go">연결</button></div>
+  </form>
 </div>
 
 <div class="toast" id="toast" role="status">새로고침했습니다</div>
@@ -251,7 +263,7 @@ const hideSheets = () => { for (const e of document.querySelectorAll('.sheet.on'
 const openSheet = id => { $(id).classList.add('on'); try { if (!(history.state && history.state.sheet)) history.pushState({sheet: 1}, ''); } catch (e) {} };
 const closeAll = () => { hideSheets(); try { if (history.state && history.state.sheet) history.back(); } catch (e) {} };
 addEventListener('popstate', hideSheets);
-for (const sh of ['tsheet', 'msheet']) $(sh).addEventListener('click', ev => { if (ev.target === $(sh)) closeAll(); });
+for (const sh of ['tsheet', 'msheet', 'ssheet']) $(sh).addEventListener('click', ev => { if (ev.target === $(sh)) closeAll(); });
 
 // 탭
 let editId = null, unit = 'd';
@@ -322,7 +334,9 @@ const go = d => { const i = S.tabs.findIndex(t => t.id === tab().id), j = (i + d
 const refresh = () => { try { sessionStorage.setItem('calbak-refreshed', '1'); } catch (e) {} location.reload(); };
 $('sun').addEventListener('click', refresh);
 $('sun').addEventListener('keydown', ev => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); refresh(); } });
-try { if (sessionStorage.getItem('calbak-refreshed')) { sessionStorage.removeItem('calbak-refreshed'); requestAnimationFrame(() => $('toast').classList.add('on')); setTimeout(() => $('toast').classList.remove('on'), 1800); } } catch (e) {}
+let tt = null;
+const toast = m => { $('toast').textContent = m; requestAnimationFrame(() => $('toast').classList.add('on')); clearTimeout(tt); tt = setTimeout(() => $('toast').classList.remove('on'), 1800); };
+try { if (sessionStorage.getItem('calbak-refreshed')) { sessionStorage.removeItem('calbak-refreshed'); toast('새로고침했습니다'); } } catch (e) {}
 let px = null, py = 0;
 addEventListener('touchstart', ev => { if (document.querySelector('.sheet.on')) { py = null; return; } px = ev.touches[0].clientX; py = ev.touches[0].clientY; }, {passive: true});
 addEventListener('touchend', ev => { if (py === null) return; const dy = ev.changedTouches[0].clientY - py, dx = ev.changedTouches[0].clientX - px; py = null;
@@ -340,6 +354,7 @@ let art = null, timer = null;
 function save() {
   S.t = Date.now(); render();
   try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {}
+  push();
   if (!art) return;
   clearTimeout(timer); timer = setTimeout(async () => {
     const json = JSON.stringify(S).replace(/</g, '\\u003c');
@@ -348,7 +363,38 @@ function save() {
   }, 700);
 }
 
+// 연동: GitHub 비밀 gist 하나에 저장, 기기끼리 최신 걸로 맞춤
+const SKEY = 'calbak-sync', FN = 'calbak.json';
+let G = null, ptimer = null, busy = false;
+try { G = JSON.parse(localStorage.getItem(SKEY) || 'null'); } catch (e) {}
+const keepG = () => { try { G ? localStorage.setItem(SKEY, JSON.stringify(G)) : localStorage.removeItem(SKEY); } catch (e) {} };
+const gh = async (path, method = 'GET', body) => {
+  const r = await fetch('https://api.github.com' + path, {method, cache: 'no-store', headers: {Authorization: 'Bearer ' + G.tok, Accept: 'application/vnd.github+json', ...(body ? {'Content-Type': 'application/json'} : {})}, body: body && JSON.stringify(body)});
+  if (!r.ok) throw r.status; return r.json(); };
+const adopt = r => { if (!r || !r.tabs || !r.tabs.length) return; S = r; try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} if (!S.tabs.some(t => t.id === view.tab)) { view.tab = S.tabs[0].id; keepView(); } view.page = {}; render(); };
+const remote = async () => { const g = await gh('/gists/' + G.id); const f = g.files && g.files[FN]; if (!f) return null;
+  return JSON.parse(f.truncated ? await (await fetch(f.raw_url, {cache: 'no-store'})).text() : f.content); };
+function push() { if (!G || !G.id) return; clearTimeout(ptimer); ptimer = setTimeout(async () => {
+  try { await gh('/gists/' + G.id, 'PATCH', {files: {[FN]: {content: JSON.stringify(S)}}}); } catch (e) {} }, 1200); }
+async function pull() { if (!G || !G.id || busy) return; busy = true;
+  try { const r = await remote(); if (r && (r.t || 0) > (S.t || 0)) adopt(r); else if (!r || (S.t || 0) > (r.t || 0)) push(); } catch (e) {} busy = false; }
+async function connect(tok) {
+  G = {tok}; const list = await gh('/gists?per_page=100'); const g = list.find(x => x.files && x.files[FN] && x.description === '캘린이');
+  if (g) { G.id = g.id; adopt(await remote()); }
+  else { if (!S.t) S.t = Date.now(); G.id = (await gh('/gists', 'POST', {description: '캘린이', public: false, files: {[FN]: {content: JSON.stringify(S)}}})).id; }
+  keepG(); }
+const openSync = () => { $('st').textContent = G ? '연동됨' : '연동'; $('stok').value = G ? G.tok : ''; $('soff').style.display = G ? '' : 'none'; openSheet('ssheet'); };
+$('brand').addEventListener('click', openSync);
+$('brand').addEventListener('keydown', ev => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); openSync(); } });
+$('soff').addEventListener('click', () => { G = null; keepG(); closeAll(); toast('연동을 끊었습니다'); });
+$('sform').addEventListener('submit', async ev => { ev.preventDefault(); const tok = $('stok').value.trim(); if (!tok) return $('stok').focus();
+  if (G && G.tok === tok && G.id) { closeAll(); return; }
+  const old = G; try { await connect(tok); closeAll(); toast('연동했습니다'); } catch (e) { G = old; toast('연동 실패'); } });
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') pull(); });
+addEventListener('online', pull);
+
 render();
+pull();
 if (window.claude && claude.use) claude.use('artifact').then(a => { art = a; }).catch(() => {});
 if ('serviceWorker' in navigator && location.protocol === 'https:' && location.hostname.endsWith('github.io')) navigator.serviceWorker.register('sw.js', {updateViaCache: 'none'}).then(r => r.update()).catch(() => {});
 let reloaded = false;
