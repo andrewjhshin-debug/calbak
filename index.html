@@ -132,7 +132,8 @@ body{background:linear-gradient(180deg,var(--sky1),var(--sky2) 70%)}
 .mon,.total{font-size:56px}
 .bar{height:22px}
 }
-.grid.sp .seal i{font-size:clamp(9px,24cqmin,20px)!important;letter-spacing:-.06em}
+.grid.sp .seal .sa{display:block;font:900 clamp(8px,19cqmin,17px)/1 "Noto Sans KR",sans-serif;font-style:normal;letter-spacing:-.06em;margin-bottom:1px;position:relative}
+.grid.sp .seal:has(.sa) i{font-size:clamp(10px,26cqmin,24px)!important}
 .total small{font-size:.5em;margin-left:2px;letter-spacing:0}
 .adisp{display:flex;align-items:baseline;justify-content:flex-end;gap:8px;min-height:74px;padding:6px 18px;border:3px solid var(--line);border-radius:16px;margin-bottom:12px}
 .adisp b{font:900 44px/1 "Noto Sans KR",sans-serif;letter-spacing:-.02em;padding-top:8px}.adisp span{font:900 22px "Noto Sans KR",sans-serif;color:var(--mute)}
@@ -294,7 +295,7 @@ function render(dir) {
   if (dir) { void g.offsetWidth; g.classList.add(dir > 0 ? 'in-r' : 'in-l'); for (const e of [$('count'), $('range')]) { e.classList.remove('in'); void e.offsetWidth; e.classList.add('in'); } }
   g.innerHTML = (day ? ['월','화','수','목','금','토','일'].map((w, i) => `<div class="wd${i === 6 ? ' sun-d' : ''}">${w}</div>`).join('') : '') +
     out.map(c => !c ? '<span class="cell blank"></span>' : `<button class="cell${c.now ? ' now' : ''}${c.fut ? ' fut' : ''}" data-k="${c.k}" aria-label="${c.full}${sp ? (A[c.k] ? ' ' + num(A[c.k]) + '만원' : '') : t.marks[c.k] ? ' 도장' : ''}">
-      <span class="slot">${((sp && A[c.k]) || t.marks[c.k]) ? `<span class="seal${popK === c.k ? ' pop' : ''}" style="--r:${rot(c.k)}deg"><i>${sp && A[c.k] ? num(A[c.k]) : c.sl}</i></span>` : `<span class="m">${c.l}</span>`}</span>
+      <span class="slot">${((sp && A[c.k]) || t.marks[c.k]) ? `<span class="seal${popK === c.k ? ' pop' : ''}" style="--r:${rot(c.k)}deg">${sp && A[c.k] ? `<em class="sa">${num(A[c.k])}</em>` : ''}<i>${c.sl}</i></span>` : `<span class="m">${c.l}</span>`}</span>
       ${c.y ? `<span class="yr">${c.y}</span>` : ''}</button>`).join('');
   popK = null;
   navState();
