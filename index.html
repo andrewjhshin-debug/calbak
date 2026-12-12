@@ -137,7 +137,7 @@ body{background:linear-gradient(180deg,var(--sky1),var(--sky2) 70%)}
 .mon,.total{font-size:56px}
 .bar{height:22px}
 }
-.grid.sp .seal .sa{display:block;font:900 clamp(10px,23cqmin,21px)/1 "Noto Sans KR",sans-serif;font-style:normal;letter-spacing:-.06em;margin-bottom:1px;position:relative;transform:rotate(-12deg)}
+.grid.sp .seal .sa{display:block;font:900 clamp(10px,23cqmin,21px)/1 "Noto Sans KR",sans-serif;font-style:normal;letter-spacing:-.06em;margin-bottom:1px;position:relative}
 .grid.sp .seal:has(.sa) i{font-size:clamp(10px,26cqmin,24px)!important}
 .total small{font-size:.5em;margin-left:2px;letter-spacing:0}
 .adisp{display:flex;align-items:baseline;justify-content:flex-end;gap:8px;min-height:74px;padding:6px 18px;border:3px solid var(--line);border-radius:16px;margin-bottom:12px}
@@ -284,7 +284,7 @@ function cells(t, p) {
 }
 
 const num = n => String(Math.round(n * 100) / 100);
-const rot = k => -18 + ([...k].reduce((a, c) => a + c.charCodeAt(0), 0) * 7) % 22;
+const rot = () => -10;
 let popK = null;
 
 function render(dir) {
