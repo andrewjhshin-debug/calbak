@@ -294,7 +294,7 @@ function render(dir) {
   $('range').textContent = range;
   const real = out.filter(Boolean), sp = t.u === 's', am = sp || t.u === 'm', A = t.amt || {};
   const cnt = real.filter(c => (am && A[c.k]) || t.marks[c.k]).length;
-  if (am) $('count').innerHTML = `<span class="frac">${cnt}/${real.length}</span>${num(real.reduce((a, c) => a + (A[c.k] || 0), 0))}<small>만원</small>`; else $('count').textContent = `${cnt} / ${real.length}`;
+  if (am) $('count').innerHTML = `<span class="frac">${cnt}/${real.length}</span>${num(real.reduce((a, c) => a + (A[c.k] || 0), 0))}${sp ? '<small>만원</small>' : '만'}`; else $('count').textContent = `${cnt} / ${real.length}`;
   $('bar').style.width = (cnt / real.length * 100) + '%';
   const g = $('grid'); const day = t.u === 'd' || sp; g.className = 'grid' + (day ? ' cal' : ' w') + (t.u === 'm' ? ' mo' : '') + (sp ? ' sp' : '');
   if (dir) { void g.offsetWidth; g.classList.add(dir > 0 ? 'in-r' : 'in-l'); for (const e of [$('count'), $('range')]) { e.classList.remove('in'); void e.offsetWidth; e.classList.add('in'); } }
