@@ -24,6 +24,11 @@
 *{box-sizing:border-box;min-width:0}
 body{margin:0;height:100vh;height:100dvh;height:var(--h,100dvh);overflow:hidden;background:linear-gradient(180deg,var(--sky1),var(--sky2) 340px,var(--sky2));color:var(--ink);font:16px/1.55 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip}
 button{font:inherit;color:inherit}
+*{-webkit-tap-highlight-color:transparent}
+body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.cell:focus{outline:none}.cell:focus-visible{outline:3px solid var(--sun);outline-offset:3px}
+.cell .slot{transition:transform .15s}.cell:active .slot{transform:scale(.9)}
+::selection{background:transparent}
 .wrap{max-width:480px;margin:0 auto;height:100vh;height:100dvh;height:var(--h,100dvh);display:flex;flex-direction:column;padding:0 max(2vw,8px) calc(max(2vw,8px) + env(safe-area-inset-bottom))}
 .hero{position:relative;flex:none;height:clamp(118px,20vh,210px)}
 .hero svg{position:absolute;inset:0;width:100%;height:100%}
