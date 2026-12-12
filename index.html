@@ -93,7 +93,7 @@ button{font:inherit;color:inherit}
 .box h2{font:900 28px/1.2 "Noto Sans KR",sans-serif;margin:0 0 14px}
 .box input{width:100%;font:900 20px "Noto Sans KR",sans-serif;padding:12px 14px;border:3px solid var(--line);border-radius:14px;background:transparent;color:var(--ink);margin-bottom:12px}
 .box input:focus{outline:none;border-color:var(--red)}
-.seg{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:12px}
+.seg{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:12px}
 .seg button{min-height:56px;font-size:19px;border-radius:16px;border:4px solid var(--line);background:transparent;font-weight:900;cursor:pointer}
 .seg button.on{border-color:var(--red);color:var(--red)}
 .mon{cursor:pointer;-webkit-tap-highlight-color:transparent;border-radius:10px}.mon:focus-visible{outline:3px solid var(--sun);outline-offset:3px}
@@ -132,6 +132,9 @@ body{background:linear-gradient(180deg,var(--sky1),var(--sky2) 70%)}
 .mon,.total{font-size:56px}
 .bar{height:22px}
 }
+.grid.sp .seal i{font-size:clamp(9px,24cqmin,20px)!important;letter-spacing:-.06em}
+.total small{font-size:.5em;margin-left:2px;letter-spacing:0}
+.amtw{position:relative}.amtw input{font-size:40px;text-align:right;padding-right:96px}.amtw span{position:absolute;right:18px;top:50%;transform:translateY(calc(-50% - 6px));font:900 24px "Noto Sans KR",sans-serif;color:var(--mute)}
 </style>
 </head>
 <body>
@@ -161,7 +164,7 @@ body{background:linear-gradient(180deg,var(--sky1),var(--sky2) 70%)}
     <label class="lbl" for="tname">이름</label>
     <input id="tname" maxlength="24" autocomplete="off">
     <span class="lbl">단위</span>
-    <div class="seg" id="tunit"><button type="button" data-u="m">월</button><button type="button" data-u="w">주</button><button type="button" data-u="d">일</button></div>
+    <div class="seg" id="tunit"><button type="button" data-u="m">월</button><button type="button" data-u="w">주</button><button type="button" data-u="d">일</button><button type="button" data-u="s">지출</button></div>
     <div class="btns"><button type="button" class="del" id="tdel">삭제</button><button type="submit" class="go">저장</button></div>
   </form>
 </div>
@@ -180,6 +183,14 @@ body{background:linear-gradient(180deg,var(--sky1),var(--sky2) 70%)}
     <input id="stok" type="password" autocomplete="off" spellcheck="false">
     <a class="lnk" id="snew" href="https://github.com/settings/tokens/new?scopes=gist&amp;description=%EC%BA%98%EB%A6%B0%EC%9D%B4" target="_blank" rel="noopener">토큰 만들기</a>
     <div class="btns"><button type="button" class="del" id="soff">끊기</button><button type="button" id="slink">링크 복사</button><button type="submit" class="go">연결</button></div>
+  </form>
+</div>
+
+<div class="sheet" id="asheet" role="dialog" aria-modal="true" aria-labelledby="at">
+  <form class="box" id="aform">
+    <h2 id="at"></h2>
+    <div class="amtw"><input id="aval" inputmode="decimal" autocomplete="off" aria-label="만원"><span>만원</span></div>
+    <div class="btns"><button type="submit" class="go">저장</button></div>
   </form>
 </div>
 
@@ -221,9 +232,10 @@ try {
 
 const FRESH = JSON.parse($('data').textContent);
 const DEF = ['save', 'nofap', 'gym', ...FRESH.tabs.map(t => t.id)];
-const isDef = x => !x || !x.tabs || x.tabs.every(t => DEF.includes(t.id) && !Object.keys(t.marks || {}).length);
+const isDef = x => !x || !x.tabs || x.tabs.every(t => DEF.includes(t.id) && !Object.keys(t.marks || {}).length && !Object.keys(t.amt || {}).length);
 // 빈 기본 탭(예전 3개)뿐이면 새 탭 묶음으로
 if (isDef(S) && S.tabs.every(t => ['save', 'nofap', 'gym'].includes(t.id))) { S = JSON.parse(JSON.stringify(FRESH)); try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
+for (const t of S.tabs) if (t.name === '무지출' && t.u === 'd' && !t.amt) { t.u = 's'; t.amt = {}; }
 let view = {tab: S.tabs[0].id, page: {}};
 try { const v = JSON.parse(localStorage.getItem(VKEY) || 'null'); if (v && v.tab) view.tab = v.tab; } catch (e) {}
 const tab = () => S.tabs.find(t => t.id === view.tab) || S.tabs[0];
@@ -260,6 +272,7 @@ function cells(t, p) {
   return {out, range: `${b.getMonth() + 1}월`};
 }
 
+const num = n => String(Math.round(n * 100) / 100);
 const rot = k => -18 + ([...k].reduce((a, c) => a + c.charCodeAt(0), 0) * 7) % 22;
 let popK = null;
 
@@ -268,29 +281,37 @@ function render(dir) {
   document.title = '캘린이 · ' + t.name;
   $('tabs').innerHTML = S.tabs.map(x => `<button class="tab${x.id === t.id ? ' on' : ''}" role="tab" aria-selected="${x.id === t.id}" data-id="${esc(x.id)}">${esc(x.name)}${x.id === t.id ? '<span class="pen" aria-label="고치기">✎</span>' : ''}</button>`).join('') + '<button class="tab add" id="add" aria-label="목표 추가">+</button>';
   $('range').textContent = range;
-  const real = out.filter(Boolean); const cnt = real.filter(c => t.marks[c.k]).length;
-  $('count').textContent = `${cnt} / ${real.length}`;
+  const real = out.filter(Boolean), sp = t.u === 's', A = t.amt || {};
+  const cnt = real.filter(c => sp ? A[c.k] : t.marks[c.k]).length;
+  if (sp) $('count').innerHTML = `${num(real.reduce((a, c) => a + (A[c.k] || 0), 0))}<small>만원</small>`; else $('count').textContent = `${cnt} / ${real.length}`;
   $('bar').style.width = (cnt / real.length * 100) + '%';
-  const g = $('grid'); g.className = 'grid' + (t.u === 'd' ? ' cal' : '') + (t.u !== 'd' ? ' w' : '') + (t.u === 'm' ? ' mo' : '');
+  const g = $('grid'); const day = t.u === 'd' || sp; g.className = 'grid' + (day ? ' cal' : ' w') + (t.u === 'm' ? ' mo' : '') + (sp ? ' sp' : '');
   if (dir) { void g.offsetWidth; g.classList.add(dir > 0 ? 'in-r' : 'in-l'); for (const e of [$('count'), $('range')]) { e.classList.remove('in'); void e.offsetWidth; e.classList.add('in'); } }
-  g.innerHTML = (t.u === 'd' ? ['월','화','수','목','금','토','일'].map((w, i) => `<div class="wd${i === 6 ? ' sun-d' : ''}">${w}</div>`).join('') : '') +
-    out.map(c => !c ? '<span class="cell blank"></span>' : `<button class="cell${c.now ? ' now' : ''}${c.fut ? ' fut' : ''}" data-k="${c.k}" aria-label="${c.full}${t.marks[c.k] ? ' 도장' : ''}">
-      <span class="slot">${t.marks[c.k] ? `<span class="seal${popK === c.k ? ' pop' : ''}" style="--r:${rot(c.k)}deg"><i>${c.sl}</i></span>` : `<span class="m">${c.l}</span>`}</span>
+  g.innerHTML = (day ? ['월','화','수','목','금','토','일'].map((w, i) => `<div class="wd${i === 6 ? ' sun-d' : ''}">${w}</div>`).join('') : '') +
+    out.map(c => !c ? '<span class="cell blank"></span>' : `<button class="cell${c.now ? ' now' : ''}${c.fut ? ' fut' : ''}" data-k="${c.k}" aria-label="${c.full}${sp ? (A[c.k] ? ' ' + num(A[c.k]) + '만원' : '') : t.marks[c.k] ? ' 도장' : ''}">
+      <span class="slot">${(sp ? A[c.k] : t.marks[c.k]) ? `<span class="seal${popK === c.k ? ' pop' : ''}" style="--r:${rot(c.k)}deg"><i>${sp ? num(A[c.k]) : c.sl}</i></span>` : `<span class="m">${c.l}</span>`}</span>
       ${c.y ? `<span class="yr">${c.y}</span>` : ''}</button>`).join('');
   popK = null;
   navState();
 }
 
 // 도장
+let amtK = null;
 $('grid').addEventListener('click', ev => { const b = ev.target.closest('.cell[data-k]'); if (!b) return; const t = tab(), k = b.dataset.k;
+  if (t.u === 's') { amtK = k; const [, m, d] = k.split('-').map(Number); $('at').textContent = `${m}월 ${d}일`; $('aval').value = t.amt && t.amt[k] ? num(t.amt[k]) : '';
+    openSheet('asheet'); setTimeout(() => $('aval').focus(), 60); return; }
   if (t.marks[k]) delete t.marks[k]; else { t.marks[k] = 1; popK = k; }
   save(); });
 const hideSheets = () => { for (const e of document.querySelectorAll('.sheet.on')) e.classList.remove('on'); };
 const openSheet = id => { $(id).classList.add('on'); try { if (!(history.state && history.state.sheet)) history.pushState({sheet: 1}, ''); } catch (e) {} };
 const closeAll = () => { hideSheets(); try { if (history.state && history.state.sheet) history.back(); } catch (e) {} };
 addEventListener('popstate', hideSheets);
-for (const sh of ['tsheet', 'msheet', 'ssheet']) $(sh).addEventListener('click', ev => { if (ev.target === $(sh)) closeAll(); });
+for (const sh of ['tsheet', 'msheet', 'ssheet', 'asheet']) $(sh).addEventListener('click', ev => { if (ev.target === $(sh)) closeAll(); });
 
+$('aform').addEventListener('submit', ev => { ev.preventDefault(); const t = tab(); if (t.u !== 's' || !amtK) return closeAll();
+  const v = parseFloat($('aval').value.replace(/,/g, '.').replace(/[^0-9.]/g, '')); t.amt = t.amt || {};
+  if (v > 0) { t.amt[amtK] = Math.round(v * 100) / 100; popK = amtK; } else delete t.amt[amtK];
+  $('aval').blur(); closeAll(); save(); });
 // 탭
 let editId = null, unit = 'd';
 const setUnit = u => { unit = u; for (const b of $('tunit').children) b.classList.toggle('on', b.dataset.u === u); };
@@ -315,7 +336,7 @@ function drawMonths() {
     const cls = (+d === +cur ? 'on' : '') + (pickY === T0.getFullYear() && i === T0.getMonth() ? ' now' : '');
     return `<button type="button" data-m="${i}" class="${cls}"${d < s0 ? ' disabled' : ''}>${i + 1}월</button>`; }).join('');
 }
-const openMonths = () => { const t = tab(); if (t.u !== 'd') return; pickY = curMonth(t).getFullYear(); drawMonths(); openSheet('msheet'); };
+const openMonths = () => { const t = tab(); if (t.u !== 'd' && t.u !== 's') return; pickY = curMonth(t).getFullYear(); drawMonths(); openSheet('msheet'); };
 $('range').addEventListener('click', openMonths);
 $('range').addEventListener('keydown', ev => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); openMonths(); } });
 $('ypre').addEventListener('click', () => { pickY--; drawMonths(); });
@@ -420,7 +441,7 @@ function push() { if (!G || !G.id) return; clearTimeout(ptimer); ptimer = setTim
   try { await gh('/gists/' + G.id, 'PATCH', {files: {[FN]: {content: JSON.stringify(S)}}}); } catch (e) {} }, 1200); }
 const localSave = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
 const merge = (a, b) => { const out = JSON.parse(JSON.stringify(a));
-  for (const t of b.tabs) { const o = out.tabs.find(x => x.id === t.id); if (o) Object.assign(o.marks, t.marks); else out.tabs.push(JSON.parse(JSON.stringify(t))); }
+  for (const t of b.tabs) { const o = out.tabs.find(x => x.id === t.id); if (o) { Object.assign(o.marks, t.marks); if (t.amt) o.amt = Object.assign(o.amt || {}, t.amt); } else out.tabs.push(JSON.parse(JSON.stringify(t))); }
   return out; };
 // 기본 탭만 남았으면 gist 예전 기록에서 가장 최근의 진짜 기록을 찾아 되살림
 async function recover() {
