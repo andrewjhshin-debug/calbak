@@ -308,6 +308,7 @@ const closeAll = () => { hideSheets(); try { if (history.state && history.state.
 addEventListener('popstate', hideSheets);
 for (const sh of ['tsheet', 'msheet', 'ssheet', 'asheet']) $(sh).addEventListener('click', ev => { if (ev.target === $(sh)) closeAll(); });
 
+$('aval').addEventListener('input', () => { const v = $('aval').value; if (/^0[0-9]/.test(v)) $('aval').value = '0.' + v.slice(1); });
 $('aform').addEventListener('submit', ev => { ev.preventDefault(); const t = tab(); if (t.u !== 's' || !amtK) return closeAll();
   const v = parseFloat($('aval').value.replace(/,/g, '.').replace(/[^0-9.]/g, '')); t.amt = t.amt || {};
   if (v > 0) { t.amt[amtK] = Math.round(v * 100) / 100; popK = amtK; } else delete t.amt[amtK];
