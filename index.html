@@ -134,7 +134,11 @@ body{background:linear-gradient(180deg,var(--sky1),var(--sky2) 70%)}
 }
 .grid.sp .seal i{font-size:clamp(9px,24cqmin,20px)!important;letter-spacing:-.06em}
 .total small{font-size:.5em;margin-left:2px;letter-spacing:0}
-.amtw{position:relative}.amtw input{font-size:40px;text-align:right;padding-right:96px}.amtw span{position:absolute;right:18px;top:50%;transform:translateY(calc(-50% - 6px));font:900 24px "Noto Sans KR",sans-serif;color:var(--mute)}
+.adisp{display:flex;align-items:baseline;justify-content:flex-end;gap:8px;min-height:74px;padding:6px 18px;border:3px solid var(--line);border-radius:16px;margin-bottom:12px}
+.adisp b{font:900 44px/1 "Noto Sans KR",sans-serif;letter-spacing:-.02em;padding-top:8px}.adisp span{font:900 22px "Noto Sans KR",sans-serif;color:var(--mute)}
+.kp{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
+.kp button{min-height:clamp(48px,7.5vh,64px);border-radius:16px;border:0;background:color-mix(in srgb,var(--line) 55%,transparent);font:900 26px "Noto Sans KR",sans-serif;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+.kp button svg{display:block;margin:auto}.kp button:active{background:var(--line)}
 </style>
 </head>
 <body>
@@ -189,7 +193,8 @@ body{background:linear-gradient(180deg,var(--sky1),var(--sky2) 70%)}
 <div class="sheet" id="asheet" role="dialog" aria-modal="true" aria-labelledby="at">
   <form class="box" id="aform">
     <h2 id="at"></h2>
-    <div class="amtw"><input id="aval" inputmode="decimal" autocomplete="off" aria-label="만원"><span>만원</span></div>
+    <div class="adisp"><b id="aval"></b><span>만원</span></div>
+    <div class="kp" id="kp"><button type="button">1</button><button type="button">2</button><button type="button">3</button><button type="button">4</button><button type="button">5</button><button type="button">6</button><button type="button">7</button><button type="button">8</button><button type="button">9</button><button type="button">.</button><button type="button">0</button><button type="button" data-k="del" aria-label="지우기"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 5H9l-6 7 6 7h12z"/><path d="M17.5 9.5l-5 5M12.5 9.5l5 5"/></svg></button></div>
     <div class="btns"><button type="submit" class="go">저장</button></div>
   </form>
 </div>
@@ -298,8 +303,8 @@ function render(dir) {
 // 도장
 let amtK = null;
 $('grid').addEventListener('click', ev => { const b = ev.target.closest('.cell[data-k]'); if (!b) return; const t = tab(), k = b.dataset.k;
-  if (t.u === 's') { amtK = k; const [, m, d] = k.split('-').map(Number); $('at').textContent = `${m}월 ${d}일`; $('aval').value = t.amt && t.amt[k] ? num(t.amt[k]) : '';
-    openSheet('asheet'); setTimeout(() => $('aval').focus(), 60); return; }
+  if (t.u === 's') { amtK = k; const [, m, d] = k.split('-').map(Number); $('at').textContent = `${m}월 ${d}일`; aStr = t.amt && t.amt[k] ? num(t.amt[k]) : ''; $('aval').textContent = aStr;
+    openSheet('asheet'); return; }
   if (t.marks[k]) delete t.marks[k]; else { t.marks[k] = 1; popK = k; }
   save(); });
 const hideSheets = () => { for (const e of document.querySelectorAll('.sheet.on')) e.classList.remove('on'); };
@@ -308,11 +313,18 @@ const closeAll = () => { hideSheets(); try { if (history.state && history.state.
 addEventListener('popstate', hideSheets);
 for (const sh of ['tsheet', 'msheet', 'ssheet', 'asheet']) $(sh).addEventListener('click', ev => { if (ev.target === $(sh)) closeAll(); });
 
-$('aval').addEventListener('input', () => { const v = $('aval').value; if (/^0[0-9]/.test(v)) $('aval').value = '0.' + v.slice(1); });
+let aStr = '';
+const kpPress = k => { if (k === 'del') aStr = aStr.slice(0, -1);
+  else if (k === '.') { if (!aStr.includes('.')) aStr = (aStr || '0') + '.'; }
+  else if (aStr.length < 7 && !/\.\d\d$/.test(aStr)) aStr = aStr === '0' ? '0.' + k : aStr + k;
+  $('aval').textContent = aStr; };
+$('kp').addEventListener('click', ev => { const b = ev.target.closest('button'); if (b) kpPress(b.dataset.k || b.textContent); });
+document.addEventListener('keydown', ev => { if (!$('asheet').classList.contains('on')) return;
+  if (/^[0-9.]$/.test(ev.key)) kpPress(ev.key); else if (ev.key === 'Backspace') kpPress('del'); else if (ev.key === 'Enter') { ev.preventDefault(); $('aform').requestSubmit(); } });
 $('aform').addEventListener('submit', ev => { ev.preventDefault(); const t = tab(); if (t.u !== 's' || !amtK) return closeAll();
-  const v = parseFloat($('aval').value.replace(/,/g, '.').replace(/[^0-9.]/g, '')); t.amt = t.amt || {};
+  const v = parseFloat(aStr); t.amt = t.amt || {};
   if (v > 0) { t.amt[amtK] = Math.round(v * 100) / 100; popK = amtK; } else delete t.amt[amtK];
-  $('aval').blur(); closeAll(); save(); });
+  closeAll(); save(); });
 // 탭
 let editId = null, unit = 'd';
 const setUnit = u => { unit = u; for (const b of $('tunit').children) b.classList.toggle('on', b.dataset.u === u); };
