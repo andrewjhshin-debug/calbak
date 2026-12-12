@@ -63,7 +63,7 @@ button{font:inherit;color:inherit}
 .grid.cal{grid-template-columns:repeat(7,minmax(0,1fr));grid-template-rows:auto;grid-auto-rows:minmax(0,1fr);gap:clamp(3px,1.2vw,10px)}
 .wd{text-align:center;font-size:17px;font-weight:900;color:var(--mute);padding-bottom:2px}
 .wd.sun-d{color:var(--red)}
-.cell{position:relative;appearance:none;background:none;border:0;padding:0;cursor:pointer;display:grid;place-items:center;container-type:size;border-radius:16px}
+.cell{-webkit-touch-callout:none;user-select:none;-webkit-user-select:none;position:relative;appearance:none;background:none;border:0;padding:0;cursor:pointer;display:grid;place-items:center;container-type:size;border-radius:16px}
 .cell.blank{visibility:hidden}
 .slot{position:relative;width:min(100cqw,100cqh);aspect-ratio:1;border-radius:50%;border:5px dashed var(--line);display:grid;place-items:center;transition:transform .15s}
 .cal .m{font-size:clamp(16px,38cqmin,30px)}
@@ -287,25 +287,31 @@ function render(dir) {
   $('tabs').innerHTML = S.tabs.map(x => `<button class="tab${x.id === t.id ? ' on' : ''}" role="tab" aria-selected="${x.id === t.id}" data-id="${esc(x.id)}">${esc(x.name)}${x.id === t.id ? '<span class="pen" aria-label="고치기">✎</span>' : ''}</button>`).join('') + '<button class="tab add" id="add" aria-label="목표 추가">+</button>';
   $('range').textContent = range;
   const real = out.filter(Boolean), sp = t.u === 's', A = t.amt || {};
-  const cnt = real.filter(c => sp ? A[c.k] : t.marks[c.k]).length;
+  const cnt = real.filter(c => (sp && A[c.k]) || t.marks[c.k]).length;
   if (sp) $('count').innerHTML = `${num(real.reduce((a, c) => a + (A[c.k] || 0), 0))}<small>만원</small>`; else $('count').textContent = `${cnt} / ${real.length}`;
   $('bar').style.width = (cnt / real.length * 100) + '%';
   const g = $('grid'); const day = t.u === 'd' || sp; g.className = 'grid' + (day ? ' cal' : ' w') + (t.u === 'm' ? ' mo' : '') + (sp ? ' sp' : '');
   if (dir) { void g.offsetWidth; g.classList.add(dir > 0 ? 'in-r' : 'in-l'); for (const e of [$('count'), $('range')]) { e.classList.remove('in'); void e.offsetWidth; e.classList.add('in'); } }
   g.innerHTML = (day ? ['월','화','수','목','금','토','일'].map((w, i) => `<div class="wd${i === 6 ? ' sun-d' : ''}">${w}</div>`).join('') : '') +
     out.map(c => !c ? '<span class="cell blank"></span>' : `<button class="cell${c.now ? ' now' : ''}${c.fut ? ' fut' : ''}" data-k="${c.k}" aria-label="${c.full}${sp ? (A[c.k] ? ' ' + num(A[c.k]) + '만원' : '') : t.marks[c.k] ? ' 도장' : ''}">
-      <span class="slot">${(sp ? A[c.k] : t.marks[c.k]) ? `<span class="seal${popK === c.k ? ' pop' : ''}" style="--r:${rot(c.k)}deg"><i>${sp ? num(A[c.k]) : c.sl}</i></span>` : `<span class="m">${c.l}</span>`}</span>
+      <span class="slot">${((sp && A[c.k]) || t.marks[c.k]) ? `<span class="seal${popK === c.k ? ' pop' : ''}" style="--r:${rot(c.k)}deg"><i>${sp && A[c.k] ? num(A[c.k]) : c.sl}</i></span>` : `<span class="m">${c.l}</span>`}</span>
       ${c.y ? `<span class="yr">${c.y}</span>` : ''}</button>`).join('');
   popK = null;
   navState();
 }
 
 // 도장
-let amtK = null;
-$('grid').addEventListener('click', ev => { const b = ev.target.closest('.cell[data-k]'); if (!b) return; const t = tab(), k = b.dataset.k;
-  if (t.u === 's') { amtK = k; const [, m, d] = k.split('-').map(Number); $('at').textContent = `${m}월 ${d}일`; aStr = t.amt && t.amt[k] ? num(t.amt[k]) : ''; $('aval').textContent = aStr;
-    openSheet('asheet'); return; }
-  if (t.marks[k]) delete t.marks[k]; else { t.marks[k] = 1; popK = k; }
+let amtK = null, cl = null, cp = null, eat = false;
+// 지출 탭: 그냥 누르면 도장, 꾹 누르면 금액
+const openAmt = k => { const t = tab(); amtK = k; const [, m, d] = k.split('-').map(Number); $('at').textContent = `${m}월 ${d}일`;
+  aStr = t.amt && t.amt[k] ? num(t.amt[k]) : ''; $('aval').textContent = aStr; openSheet('asheet'); };
+$('grid').addEventListener('pointerdown', ev => { const b = ev.target.closest('.cell[data-k]'); if (!b || tab().u !== 's') return; cp = {x: ev.clientX, y: ev.clientY};
+  clearTimeout(cl); cl = setTimeout(() => { cl = null; eat = true; setTimeout(() => { eat = false; }, 700); if (navigator.vibrate) navigator.vibrate(15); openAmt(b.dataset.k); }, 450); });
+$('grid').addEventListener('pointermove', ev => { if (cl && cp && Math.hypot(ev.clientX - cp.x, ev.clientY - cp.y) > 10) { clearTimeout(cl); cl = null; } });
+for (const e of ['pointerup', 'pointercancel', 'pointerleave']) $('grid').addEventListener(e, () => { clearTimeout(cl); cl = null; });
+$('grid').addEventListener('contextmenu', ev => { const b = ev.target.closest('.cell[data-k]'); if (!b || tab().u !== 's') return; ev.preventDefault(); if (!eat && !$('asheet').classList.contains('on')) openAmt(b.dataset.k); });
+$('grid').addEventListener('click', ev => { const b = ev.target.closest('.cell[data-k]'); if (!b) return; if (eat) { eat = false; return; } const t = tab(), k = b.dataset.k;
+  if (t.marks[k] || (t.amt && t.amt[k])) { delete t.marks[k]; if (t.amt) delete t.amt[k]; } else { t.marks[k] = 1; popK = k; }
   save(); });
 const hideSheets = () => { for (const e of document.querySelectorAll('.sheet.on')) e.classList.remove('on'); };
 const openSheet = id => { $(id).classList.add('on'); try { if (!(history.state && history.state.sheet)) history.pushState({sheet: 1}, ''); } catch (e) {} };
