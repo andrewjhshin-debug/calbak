@@ -78,7 +78,7 @@ body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .m{font:900 clamp(16px,30cqmin,60px)/1 "Noto Sans KR",sans-serif;color:var(--mute);white-space:nowrap}
 .w .m{font-size:clamp(13px,19cqmin,38px)}.w .seal i{font-size:clamp(12px,16cqmin,32px)}
 .mo .m{display:inline-block;font-size:clamp(17px,25cqmin,50px);color:var(--sun);transform:rotate(-10deg);letter-spacing:-.03em}.mo .cell.now .m{color:var(--red)}.mo .seal i{font-size:clamp(13px,17cqmin,34px)}.mo .cell.fut{opacity:.8}
-.cell.now .slot{border:6px solid var(--sun);background:color-mix(in srgb,var(--sun) 12%,transparent)}.cell.now .m{color:var(--ink)}
+.cell.now .slot{border:3px solid var(--sun);box-shadow:inset 0 0 0 3px var(--sun);background:color-mix(in srgb,var(--sun) 12%,transparent)}.cell.now .m{color:var(--ink)}
 .seal{position:absolute;inset:3%;border-radius:50%;border:clamp(3px,8cqmin,9px) solid var(--red);color:var(--red);display:grid;place-items:center;align-content:center;transform:rotate(var(--r,-12deg));background:color-mix(in srgb,var(--red) 8%,transparent)}
 .seal::before{content:"";position:absolute;inset:9%;border-radius:50%;border:clamp(1.5px,3cqmin,3.5px) solid var(--red)}
 .seal i{font:900 clamp(12px,19cqmin,40px)/1 "Noto Sans KR",sans-serif;font-style:normal;white-space:nowrap}
@@ -284,6 +284,7 @@ function cells(t, p) {
 }
 
 const num = n => String(Math.round(n * 100) / 100);
+const won = n => { const v = Math.round(n * 100) / 100; return v % 1 ? String(v) : v.toFixed(1); };
 const rot = () => -10;
 let popK = null;
 
@@ -294,13 +295,13 @@ function render(dir) {
   $('range').textContent = range;
   const real = out.filter(Boolean), sp = t.u === 's', am = sp || t.u === 'm', A = t.amt || {};
   const cnt = real.filter(c => (am && A[c.k]) || t.marks[c.k]).length;
-  if (am) $('count').innerHTML = `${sp ? '' : `<span class="frac big">${cnt}/${real.length}</span>`}${num(real.reduce((a, c) => a + (A[c.k] || 0), 0))}${sp ? '<small>만원</small>' : '만'}`; else $('count').textContent = `${cnt} / ${real.length}`;
+  if (am) $('count').innerHTML = `${sp ? '' : `<span class="frac big">${cnt}/${real.length}</span>`}${(sp ? won : num)(real.reduce((a, c) => a + (A[c.k] || 0), 0))}${sp ? '<small>만원</small>' : '만'}`; else $('count').textContent = `${cnt} / ${real.length}`;
   $('bar').style.width = (cnt / real.length * 100) + '%';
   const g = $('grid'); const day = t.u === 'd' || sp; g.className = 'grid' + (day ? ' cal' : ' w') + (t.u === 'm' ? ' mo' : '') + (sp ? ' sp' : '');
   if (dir) { void g.offsetWidth; g.classList.add(dir > 0 ? 'in-r' : 'in-l'); for (const e of [$('count'), $('range')]) { e.classList.remove('in'); void e.offsetWidth; e.classList.add('in'); } }
   g.innerHTML = (day ? ['월','화','수','목','금','토','일'].map((w, i) => `<div class="wd${i === 6 ? ' sun-d' : ''}">${w}</div>`).join('') : '') +
     out.map(c => !c ? '<span class="cell blank"></span>' : `<button class="cell${c.now ? ' now' : ''}${c.fut ? ' fut' : ''}" data-k="${c.k}" aria-label="${c.full}${sp ? (A[c.k] ? ' ' + num(A[c.k]) + '만원' : '') : t.marks[c.k] ? ' 도장' : ''}">
-      <span class="slot">${((am && A[c.k]) || t.marks[c.k]) ? `<span class="seal${popK === c.k ? ' pop' : ''}" style="--r:${rot(c.k)}deg"><i>${c.sl}</i></span>${am && A[c.k] ? `<em class="sa">${sp ? `<u>₩</u>${num(A[c.k])}` : `${num(A[c.k])}만`}</em>` : ''}` : `<span class="m">${c.l}</span>`}</span>
+      <span class="slot">${((am && A[c.k]) || t.marks[c.k]) ? `<span class="seal${popK === c.k ? ' pop' : ''}" style="--r:${rot(c.k)}deg"><i>${c.sl}</i></span>${am && A[c.k] ? `<em class="sa">${sp ? won(A[c.k]) : `${num(A[c.k])}만`}</em>` : ''}` : `<span class="m">${c.l}</span>`}</span>
       ${c.y ? `<span class="yr">${c.y}</span>` : ''}</button>`).join('');
   popK = null;
   navState();
