@@ -84,7 +84,7 @@ body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .seal i{font:900 clamp(12px,19cqmin,40px)/1 "Noto Sans KR",sans-serif;font-style:normal;white-space:nowrap}
 .seal small{font-size:clamp(11px,14cqmin,22px);font-weight:900;margin-top:2px}
 @container (max-width:72px){.seal small{display:none}.seal i{font-size:clamp(12px,34cqmin,24px)}}
-.seal.pop{animation:pop .35s cubic-bezier(.2,1.6,.4,1)}
+.seal.over{--red:#0fc7a1}.seal.pop{animation:pop .35s cubic-bezier(.2,1.6,.4,1)}
 @keyframes pop{from{transform:rotate(var(--r)) scale(1.8);opacity:0}}
 .yr{position:absolute;top:0;right:0;font-size:14px;padding:2px 8px!important;font-weight:900;background:var(--sun);color:#fff;border-radius:9px;padding:1px 6px}
 .grid.in-r{animation:inR .28s cubic-bezier(.2,.8,.2,1)}.grid.in-l{animation:inL .28s cubic-bezier(.2,.8,.2,1)}
@@ -301,7 +301,7 @@ function render(dir) {
   if (dir) { void g.offsetWidth; g.classList.add(dir > 0 ? 'in-r' : 'in-l'); for (const e of [$('count'), $('range')]) { e.classList.remove('in'); void e.offsetWidth; e.classList.add('in'); } }
   g.innerHTML = (day ? ['일','월','화','수','목','금','토'].map((w, i) => `<div class="wd${i === 0 ? ' sun-d' : ''}">${w}</div>`).join('') : '') +
     out.map(c => !c ? '<span class="cell blank"></span>' : `<button class="cell${c.now ? ' now' : ''}${c.fut ? ' fut' : ''}" data-k="${c.k}" aria-label="${c.full}${sp ? (A[c.k] ? ' ' + num(A[c.k]) + '만원' : '') : t.marks[c.k] ? ' 도장' : ''}">
-      <span class="slot">${((am && A[c.k]) || t.marks[c.k]) ? `<span class="seal${popK === c.k ? ' pop' : ''}" style="--r:${rot(c.k)}deg"><i>${c.sl}</i></span>${am && A[c.k] ? `<em class="sa">${sp ? won(A[c.k]) : `${num(A[c.k])}만`}</em>` : ''}` : `<span class="m">${c.l}</span>`}</span>
+      <span class="slot">${((am && A[c.k]) || t.marks[c.k]) ? `<span class="seal${popK === c.k ? ' pop' : ''}${sp && A[c.k] > 5 ? ' over' : ''}" style="--r:${rot(c.k)}deg"><i>${c.sl}</i></span>${am && A[c.k] ? `<em class="sa">${sp ? won(A[c.k]) : `${num(A[c.k])}만`}</em>` : ''}` : `<span class="m">${c.l}</span>`}</span>
       ${c.y ? `<span class="yr">${c.y}</span>` : ''}</button>`).join('');
   popK = null;
   navState();
