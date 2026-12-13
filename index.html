@@ -276,7 +276,7 @@ function cells(t, p) {
     const e = addD(b, 83);
     return {out, range: ''};
   }
-  const b = new Date(s.getFullYear(), s.getMonth() + p, 1), n = new Date(b.getFullYear(), b.getMonth() + 1, 0).getDate(), lead = (b.getDay() + 6) % 7;
+  const b = new Date(s.getFullYear(), s.getMonth() + p, 1), n = new Date(b.getFullYear(), b.getMonth() + 1, 0).getDate(), lead = b.getDay();
   for (let i = 0; i < lead; i++) out.push(null);
   for (let i = 1; i <= n; i++) { const d = new Date(b.getFullYear(), b.getMonth(), i);
     out.push({k: fmt(d), l: i, sl: i, now: fmt(d) === fmt(T0), fut: d > T0, full: `${b.getMonth() + 1}월 ${i}일`}); }
@@ -299,7 +299,7 @@ function render(dir) {
   $('bar').style.width = (cnt / real.length * 100) + '%';
   const g = $('grid'); const day = t.u === 'd' || sp; g.className = 'grid' + (day ? ' cal' : ' w') + (t.u === 'm' ? ' mo' : '') + (sp ? ' sp' : '');
   if (dir) { void g.offsetWidth; g.classList.add(dir > 0 ? 'in-r' : 'in-l'); for (const e of [$('count'), $('range')]) { e.classList.remove('in'); void e.offsetWidth; e.classList.add('in'); } }
-  g.innerHTML = (day ? ['월','화','수','목','금','토','일'].map((w, i) => `<div class="wd${i === 6 ? ' sun-d' : ''}">${w}</div>`).join('') : '') +
+  g.innerHTML = (day ? ['일','월','화','수','목','금','토'].map((w, i) => `<div class="wd${i === 0 ? ' sun-d' : ''}">${w}</div>`).join('') : '') +
     out.map(c => !c ? '<span class="cell blank"></span>' : `<button class="cell${c.now ? ' now' : ''}${c.fut ? ' fut' : ''}" data-k="${c.k}" aria-label="${c.full}${sp ? (A[c.k] ? ' ' + num(A[c.k]) + '만원' : '') : t.marks[c.k] ? ' 도장' : ''}">
       <span class="slot">${((am && A[c.k]) || t.marks[c.k]) ? `<span class="seal${popK === c.k ? ' pop' : ''}" style="--r:${rot(c.k)}deg"><i>${c.sl}</i></span>${am && A[c.k] ? `<em class="sa">${sp ? won(A[c.k]) : `${num(A[c.k])}만`}</em>` : ''}` : `<span class="m">${c.l}</span>`}</span>
       ${c.y ? `<span class="yr">${c.y}</span>` : ''}</button>`).join('');
