@@ -284,7 +284,7 @@ function cells(t, p) {
 }
 
 const num = n => String(Math.round(n * 100) / 100);
-const won = n => { const v = Math.round(n * 100) / 100; return v % 1 ? String(v) : v.toFixed(1); };
+const won = n => { const v = Math.round(n * 100) / 100; return v % 1 || v >= 10 ? String(v) : v.toFixed(1); };
 const rot = () => -10;
 let popK = null;
 
