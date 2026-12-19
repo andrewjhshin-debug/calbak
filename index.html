@@ -116,7 +116,7 @@ body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .btns{display:flex;gap:8px;margin-top:4px}.btns button{flex:1;min-height:58px;border-radius:16px;border:4px solid var(--line);background:transparent;font-size:19px;font-weight:900;cursor:pointer}
 .btns .go{background:var(--red);border-color:var(--red);color:#fff}
 .btns .del{flex:0 0 auto;padding:0 14px;color:var(--red)}
-.cam{position:absolute;right:10px;top:10px;z-index:2;width:42px;height:42px;border-radius:12px;display:flex;align-items:center;justify-content:center;background:#FFE300;color:#111;box-shadow:0 3px 10px rgba(0,0,0,.12);cursor:pointer}.cam b{font:900 28px/1 "Noto Sans KR",sans-serif;letter-spacing:-.02em;transform:scaleX(1.08);margin-top:-2px}.cam.off{display:none}.cam.busy b{animation:blink 1s infinite}@keyframes blink{50%{opacity:.25}}
+.cam{position:absolute;right:10px;top:10px;z-index:2;width:42px;height:42px;border-radius:12px;display:flex;align-items:center;justify-content:center;background:#FFD800;color:#000;box-shadow:0 3px 10px rgba(0,0,0,.12);cursor:pointer}.cam.off{display:none}.cam.busy svg{animation:blink 1s infinite}@keyframes blink{50%{opacity:.25}}
 .brand{cursor:pointer;-webkit-tap-highlight-color:transparent}
 .lnk{display:inline-block;margin:0 0 14px;font-weight:900;color:var(--red)}
 @media(min-width:900px){
@@ -156,7 +156,7 @@ body{background:linear-gradient(180deg,var(--sky1),var(--sky2) 70%)}
       <path d="M0 170 C80 130 150 150 220 165 S340 140 400 150 V220 H0Z" fill="var(--hill1)"/>
       <path d="M0 195 C90 170 170 185 250 198 S360 180 400 186 V220 H0Z" fill="var(--hill2)"/>
     </svg>
-    <label class="cam off" id="cam" aria-label="카뱅 캡처"><b>B</b><input type="file" accept="image/*" id="camf" hidden></label>
+    <label class="cam off" id="cam" aria-label="카뱅 캡처"><svg viewBox="0 0 330 442" width="20" height="27"><path fill="currentColor" fill-rule="evenodd" d="M8 0H210C285 0 330 55 330 120C330 170 305 205 275 222C310 245 330 285 330 330C330 400 280 442 210 442H8Q0 442 0 434V8Q0 0 8 0ZM140 120V322H178V120Z"/></svg><input type="file" accept="image/*" id="camf" hidden></label>
     <div class="brand" id="brand" role="button" tabindex="0" aria-label="연동">2027</div>
   </div>
   <div class="card">
