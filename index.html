@@ -457,9 +457,16 @@ $('camf').onchange = async ev => { const fs = [...ev.target.files]; ev.target.va
   try {
     if (!window.Tesseract) await new Promise((ok, no) => { const sc = document.createElement('script'); sc.src = CDN + 'tesseract.js@5.1.1/dist/tesseract.min.js'; sc.onload = ok; sc.onerror = no; document.head.append(sc); });
     const w = await Tesseract.createWorker('kor', 1, {langPath: CDN + '@tesseract.js-data/kor/4.0.0_best_int'});
-    let k = null; const r = {};
-    for (const f of fs) { const {data} = await w.recognize(f); const x = parseBank(data.text, k); if (!k) { const ks = Object.keys(x), c = ks.length > 1 ? ks.slice(0, -1) : ks; k = c.reduce((a, b) => Object.keys(x[b]).length > Object.keys(x[a]).length ? b : a, c[0]); } if (k && x[k]) Object.assign(r, x[k]); }
+    const txts = []; for (const f of fs) txts.push((await w.recognize(f)).data.text);
     await w.terminate();
+    // 위아래가 다 보이는 날짜 중 내역이 가장 많은 날
+    let k = null, best = -1;
+    for (const tx of txts) { const x = parseBank(tx), ks = Object.keys(x);
+      for (const d of ks.length > 1 ? ks.slice(0, -1) : ks) { const n = Object.keys(x[d]).length; if (n > best) { best = n; k = d; } } }
+    // 순서 상관없이 합치고, 겹친 내역(같은 시각)은 한 번만
+    const r = {};
+    if (k) for (const [fi, tx] of txts.entries()) { const h = Object.keys(parseBank(tx))[0], x = parseBank(tx, h && h >= k ? null : k);
+      for (const [id, v] of Object.entries(x[k] || {})) { const tm = id[0] === 'n' ? id + '@' + fi : id.split('|')[0]; if (!(tm in r) || Math.abs(v) > Math.abs(r[tm])) r[tm] = v; } }
     if (!k) { toast('날짜를 못 찾았어요'); return; }
     const out = [], back = [];
     for (const v of Object.values(r)) (v > 0 ? out : back).push(Math.abs(v));
