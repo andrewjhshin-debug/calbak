@@ -441,9 +441,9 @@ document.addEventListener('keydown', ev => { if (ev.key === 'Escape') closeAll()
   if (document.querySelector('.sheet.on') || /INPUT/.test(document.activeElement.tagName)) return;
   if (ev.key === 'ArrowLeft') go(-1); if (ev.key === 'ArrowRight') go(1); });
 
-// 카뱅 캡처 → 날짜별 순지출(출금 - 입금)
-function parseBank(txt, now = new Date()) {
-  const out = {}; let k = null, amt = 0, i = 0;
+// 카뱅 캡처: 맨 위 날짜 하루만, 출금 합계 (같은 금액 입금은 상쇄)
+function parseBank(txt, k = null, now = new Date()) {
+  const out = {}; let amt = 0, i = 0;
   const put = id => { if (k && amt) (out[k] ??= {})[id || 'n' + i++ + '|' + amt] = amt; amt = 0; };
   for (let l of txt.split('\n')) { l = l.replace(/\s+/g, ' ').trim(); let m;
     if ((m = l.match(/^(\d{1,2}) ?\. ?(\d{1,2})$/))) { put(); const mo = +m[1], d = +m[2]; k = mo >= 1 && mo <= 12 && d >= 1 && d <= 31 ? `${now.getFullYear() - (mo > now.getMonth() + 1 ? 1 : 0)}-${pad(mo)}-${pad(d)}` : null; }
@@ -457,15 +457,18 @@ $('camf').onchange = async ev => { const fs = [...ev.target.files]; ev.target.va
   try {
     if (!window.Tesseract) await new Promise((ok, no) => { const sc = document.createElement('script'); sc.src = CDN + 'tesseract.js@5.1.1/dist/tesseract.min.js'; sc.onload = ok; sc.onerror = no; document.head.append(sc); });
     const w = await Tesseract.createWorker('kor', 1, {langPath: CDN + '@tesseract.js-data/kor/4.0.0_best_int'});
-    const r = {};
-    for (const f of fs) { const {data} = await w.recognize(f); const x = parseBank(data.text); for (const k in x) Object.assign(r[k] ??= {}, x[k]); }
+    let k = null; const r = {};
+    for (const f of fs) { const {data} = await w.recognize(f); const x = parseBank(data.text, k); k ??= Object.keys(x)[0]; if (k && x[k]) Object.assign(r, x[k]); }
     await w.terminate();
-    const days = Object.keys(r).sort();
-    if (!days.length) { toast('출금 내역이 없어요'); return; }
-    t.tx ??= {}; t.amt ??= {};
-    for (const k of days) { Object.assign(t.tx[k] ??= {}, r[k]); const v = Math.round(Object.values(t.tx[k]).reduce((a, b) => a + b, 0) / 100) / 100; if (v > 0) t.amt[k] = v; else { delete t.amt[k]; t.marks[k] = 1; } }
-    popK = days[days.length - 1]; save();
-    toast(days.map(k => `${+k.slice(5, 7)}/${+k.slice(8)} ${won(t.amt[k] || 0)}만`).join(' · '));
+    if (!k) { toast('날짜를 못 찾았어요'); return; }
+    const out = [], back = [];
+    for (const v of Object.values(r)) (v > 0 ? out : back).push(Math.abs(v));
+    for (const v of back) { const i = out.indexOf(v); if (i >= 0) out.splice(i, 1); }
+    const v = Math.round(out.reduce((a, b) => a + b, 0) / 100) / 100;
+    t.amt ??= {}; if (t.tx) delete t.tx[k];
+    if (v > 0) { t.amt[k] = v; delete t.marks[k]; } else { delete t.amt[k]; t.marks[k] = 1; }
+    popK = k; save();
+    toast(`${+k.slice(5, 7)}/${+k.slice(8)} ${won(v)}만`);
   } catch (e) { toast('읽지 못했어요'); }
   finally { $('cam').classList.remove('busy'); } };
 
