@@ -31,7 +31,7 @@ body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 ::selection{background:transparent}
 .wrap{max-width:480px;margin:0 auto;height:100vh;height:100dvh;height:var(--h,100dvh);display:flex;flex-direction:column;padding:0 max(2vw,8px) calc(max(2vw,8px) + env(safe-area-inset-bottom))}
 .hero{position:relative;flex:none;height:clamp(118px,20vh,210px)}
-.hero svg{position:absolute;inset:0;width:100%;height:100%}
+.hero>svg{position:absolute;inset:0;width:100%;height:100%}
 .brand{position:absolute;left:clamp(10px,3vw,28px);top:clamp(10px,3vh,30px);font:900 clamp(52px,min(17vw,10vh),108px)/1 "Noto Sans KR",sans-serif;color:var(--ink);letter-spacing:-.04em}
 .hero h1{position:absolute;left:4px;right:30%;top:clamp(80px,22vw,128px);margin:0;font:900 clamp(26px,6.8vw,38px)/1.1 "Noto Sans KR",sans-serif;letter-spacing:-.02em;text-wrap:balance}
 .sun{position:absolute;right:14%;bottom:34%;width:clamp(40px,min(12vw,7vh),76px);aspect-ratio:1;border-radius:50%;background:var(--sun);box-shadow:0 0 0 clamp(10px,2vw,20px) color-mix(in srgb,var(--sun) 22%,transparent),0 0 60px 40px color-mix(in srgb,var(--sun) 30%,transparent);transition:transform 1s cubic-bezier(.3,1.3,.5,1)}
@@ -116,6 +116,7 @@ body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .btns{display:flex;gap:8px;margin-top:4px}.btns button{flex:1;min-height:58px;border-radius:16px;border:4px solid var(--line);background:transparent;font-size:19px;font-weight:900;cursor:pointer}
 .btns .go{background:var(--red);border-color:var(--red);color:#fff}
 .btns .del{flex:0 0 auto;padding:0 14px;color:var(--red)}
+.cam{position:absolute;right:10px;top:10px;z-index:2;width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:#FEE500;color:#3a1d1d;box-shadow:0 3px 10px rgba(0,0,0,.12);cursor:pointer}.cam b{font:900 24px/1 "Noto Sans KR",sans-serif;margin-top:-3px}.cam.off{display:none}.cam.busy b{animation:blink 1s infinite}@keyframes blink{50%{opacity:.25}}
 .brand{cursor:pointer;-webkit-tap-highlight-color:transparent}
 .lnk{display:inline-block;margin:0 0 14px;font-weight:900;color:var(--red)}
 @media(min-width:900px){
@@ -155,6 +156,7 @@ body{background:linear-gradient(180deg,var(--sky1),var(--sky2) 70%)}
       <path d="M0 170 C80 130 150 150 220 165 S340 140 400 150 V220 H0Z" fill="var(--hill1)"/>
       <path d="M0 195 C90 170 170 185 250 198 S360 180 400 186 V220 H0Z" fill="var(--hill2)"/>
     </svg>
+    <label class="cam off" id="cam" aria-label="카뱅 캡처"><b>b</b><input type="file" accept="image/*" id="camf" hidden></label>
     <div class="brand" id="brand" role="button" tabindex="0" aria-label="연동">2027</div>
   </div>
   <div class="card">
@@ -295,6 +297,7 @@ function render(dir) {
   $('range').textContent = range;
   const real = out.filter(Boolean), sp = t.u === 's', am = sp || t.u === 'm', A = t.amt || {};
   const cnt = real.filter(c => (am && A[c.k]) || t.marks[c.k]).length;
+  $('cam').classList.toggle('off', !sp);
   if (am) $('count').innerHTML = `${sp ? '' : `<span class="frac big">${cnt}/${real.length}</span>`}${(sp ? won : num)(real.reduce((a, c) => a + (A[c.k] || 0), 0))}${sp ? '<small>만원</small>' : '만'}`; else $('count').textContent = `${cnt} / ${real.length}`;
   $('bar').style.width = (cnt / real.length * 100) + '%';
   const g = $('grid'); const day = t.u === 'd' || sp; g.className = 'grid' + (day ? ' cal' : ' w') + (t.u === 'm' ? ' mo' : '') + (sp ? ' sp' : '');
@@ -318,7 +321,7 @@ $('grid').addEventListener('pointermove', ev => { if (cl && cp && Math.hypot(ev.
 for (const e of ['pointerup', 'pointercancel', 'pointerleave']) $('grid').addEventListener(e, () => { clearTimeout(cl); cl = null; });
 $('grid').addEventListener('contextmenu', ev => { const b = ev.target.closest('.cell[data-k]'); if (!b || !'sm'.includes(tab().u)) return; ev.preventDefault(); if (!eat && !$('asheet').classList.contains('on')) openAmt(b.dataset.k); });
 $('grid').addEventListener('click', ev => { const b = ev.target.closest('.cell[data-k]'); if (!b) return; if (eat) { eat = false; return; } const t = tab(), k = b.dataset.k;
-  if (t.marks[k] || (t.amt && t.amt[k])) { delete t.marks[k]; if (t.amt) delete t.amt[k]; } else { t.marks[k] = 1; popK = k; }
+  if (t.marks[k] || (t.amt && t.amt[k])) { delete t.marks[k]; if (t.amt) delete t.amt[k]; if (t.tx) delete t.tx[k]; } else { t.marks[k] = 1; popK = k; }
   save(); });
 const hideSheets = () => { for (const e of document.querySelectorAll('.sheet.on')) e.classList.remove('on'); };
 const openSheet = id => { $(id).classList.add('on'); try { if (!(history.state && history.state.sheet)) history.pushState({sheet: 1}, ''); } catch (e) {} };
@@ -438,6 +441,31 @@ document.addEventListener('keydown', ev => { if (ev.key === 'Escape') closeAll()
   if (document.querySelector('.sheet.on') || /INPUT/.test(document.activeElement.tagName)) return;
   if (ev.key === 'ArrowLeft') go(-1); if (ev.key === 'ArrowRight') go(1); });
 
+// 카뱅 캡처 → 날짜별 출금(-)만 합산
+function parseBank(txt, now = new Date()) {
+  const out = {}; let k = null, amt = 0, i = 0;
+  const put = id => { if (k && amt) (out[k] ??= {})[id || 'n' + i++ + '|' + amt] = amt; amt = 0; };
+  for (let l of txt.split('\n')) { l = l.replace(/\s+/g, ' ').trim(); let m;
+    if ((m = l.match(/^(\d{1,2}) ?\. ?(\d{1,2})$/))) { put(); const mo = +m[1], d = +m[2]; k = mo >= 1 && mo <= 12 && d >= 1 && d <= 31 ? `${now.getFullYear() - (mo > now.getMonth() + 1 ? 1 : 0)}-${pad(mo)}-${pad(d)}` : null; }
+    else if ((m = l.match(/^(\d{1,2}:\d{2})/))) { if (amt) put(m[1] + '|' + amt); }
+    else if ((m = l.match(/[-−–—] ?([\d,]{1,12}) ?원?$/))) { put(); amt = +m[1].replace(/,/g, '') || 0; } }
+  put(); return out; }
+const CDN = 'https://cdn.jsdelivr.net/npm/';
+$('camf').onchange = async ev => { const f = ev.target.files[0]; ev.target.value = ''; if (!f || $('cam').classList.contains('busy')) return;
+  const t = tab(); $('cam').classList.add('busy');
+  try {
+    if (!window.Tesseract) await new Promise((ok, no) => { const sc = document.createElement('script'); sc.src = CDN + 'tesseract.js@5.1.1/dist/tesseract.min.js'; sc.onload = ok; sc.onerror = no; document.head.append(sc); });
+    const w = await Tesseract.createWorker('kor', 1, {langPath: CDN + '@tesseract.js-data/kor/4.0.0_best_int'});
+    const {data} = await w.recognize(f); await w.terminate();
+    const r = parseBank(data.text), days = Object.keys(r).sort();
+    if (!days.length) { toast('출금 내역이 없어요'); return; }
+    t.tx ??= {}; t.amt ??= {};
+    for (const k of days) { Object.assign(t.tx[k] ??= {}, r[k]); t.amt[k] = Math.round(Object.values(t.tx[k]).reduce((a, b) => a + b, 0) / 100) / 100; }
+    popK = days[days.length - 1]; save();
+    toast(days.map(k => `${+k.slice(5, 7)}/${+k.slice(8)} ${won(t.amt[k])}만`).join(' · '));
+  } catch (e) { toast('읽지 못했어요'); }
+  finally { $('cam').classList.remove('busy'); } };
+
 // 저장: 이 기기 + 링크
 let art = null, timer = null;
 function save() {
@@ -467,7 +495,7 @@ function push() { if (!G || !G.id) return; clearTimeout(ptimer); ptimer = setTim
   try { await gh('/gists/' + G.id, 'PATCH', {files: {[FN]: {content: JSON.stringify(S)}}}); } catch (e) {} }, 1200); }
 const localSave = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
 const merge = (a, b) => { const out = JSON.parse(JSON.stringify(a));
-  for (const t of b.tabs) { const o = out.tabs.find(x => x.id === t.id); if (o) { Object.assign(o.marks, t.marks); if (t.amt) o.amt = Object.assign(o.amt || {}, t.amt); } else out.tabs.push(JSON.parse(JSON.stringify(t))); }
+  for (const t of b.tabs) { const o = out.tabs.find(x => x.id === t.id); if (o) { Object.assign(o.marks, t.marks); if (t.amt) o.amt = Object.assign(o.amt || {}, t.amt); if (t.tx) { o.tx ??= {}; for (const d in t.tx) o.tx[d] = Object.assign(o.tx[d] || {}, t.tx[d]); } } else out.tabs.push(JSON.parse(JSON.stringify(t))); }
   return out; };
 // 기본 탭만 남았으면 gist 예전 기록에서 가장 최근의 진짜 기록을 찾아 되살림
 async function recover() {
