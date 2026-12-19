@@ -441,7 +441,7 @@ document.addEventListener('keydown', ev => { if (ev.key === 'Escape') closeAll()
   if (document.querySelector('.sheet.on') || /INPUT/.test(document.activeElement.tagName)) return;
   if (ev.key === 'ArrowLeft') go(-1); if (ev.key === 'ArrowRight') go(1); });
 
-// 카뱅 캡처: 위아래가 다 보이는 날짜 중 내역이 가장 많은 하루만, 출금 합계 (같은 금액 입금은 상쇄)
+// 카뱅 캡처: 위아래가 다 보이는 날짜 중 내역이 가장 많은 하루만, 출금 합계 (나간 것보다 작거나 같은 입금은 환불로 보고 뺌)
 function parseBank(txt, k = null, now = new Date()) {
   const out = {}; let amt = 0, i = 0;
   const put = id => { if (k && amt) (out[k] ??= {})[id || 'n' + i++ + '|' + amt] = amt; amt = 0; };
@@ -463,7 +463,7 @@ $('camf').onchange = async ev => { const fs = [...ev.target.files]; ev.target.va
     if (!k) { toast('날짜를 못 찾았어요'); return; }
     const out = [], back = [];
     for (const v of Object.values(r)) (v > 0 ? out : back).push(Math.abs(v));
-    for (const v of back) { const i = out.indexOf(v); if (i >= 0) out.splice(i, 1); }
+    out.sort((a, b) => a - b); for (const v of back) { const i = out.findIndex(o => o >= v); if (i >= 0) out[i] -= v; }
     const v = Math.round(out.reduce((a, b) => a + b, 0) / 100) / 100;
     t.amt ??= {}; if (t.tx) delete t.tx[k];
     if (v > 0) { t.amt[k] = v; delete t.marks[k]; } else { delete t.amt[k]; t.marks[k] = 1; }
