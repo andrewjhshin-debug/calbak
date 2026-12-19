@@ -156,7 +156,7 @@ body{background:linear-gradient(180deg,var(--sky1),var(--sky2) 70%)}
       <path d="M0 170 C80 130 150 150 220 165 S340 140 400 150 V220 H0Z" fill="var(--hill1)"/>
       <path d="M0 195 C90 170 170 185 250 198 S360 180 400 186 V220 H0Z" fill="var(--hill2)"/>
     </svg>
-    <label class="cam off" id="cam" aria-label="카뱅 캡처"><svg viewBox="0 0 330 442" width="20" height="27"><path fill="currentColor" fill-rule="evenodd" d="M8 0H210C285 0 330 55 330 120C330 170 305 205 275 222C310 245 330 285 330 330C330 400 280 442 210 442H8Q0 442 0 434V8Q0 0 8 0ZM140 120V322H178V120Z"/></svg><input type="file" accept="image/*" id="camf" hidden></label>
+    <label class="cam off" id="cam" aria-label="카뱅 캡처"><svg viewBox="0 0 330 442" width="20" height="27"><path fill="currentColor" fill-rule="evenodd" d="M8 0H210C285 0 330 55 330 120C330 170 305 205 275 222C310 245 330 285 330 330C330 400 280 442 210 442H8Q0 442 0 434V8Q0 0 8 0ZM140 120V322H178V120Z"/></svg><input type="file" accept="image/*" id="camf" multiple hidden></label>
     <div class="brand" id="brand" role="button" tabindex="0" aria-label="연동">2027</div>
   </div>
   <div class="card">
@@ -451,13 +451,15 @@ function parseBank(txt, now = new Date()) {
     else if ((m = l.match(/[-−–—] ?([\d,]{1,12}) ?원?$/))) { put(); amt = +m[1].replace(/,/g, '') || 0; } }
   put(); return out; }
 const CDN = 'https://cdn.jsdelivr.net/npm/';
-$('camf').onchange = async ev => { const f = ev.target.files[0]; ev.target.value = ''; if (!f || $('cam').classList.contains('busy')) return;
+$('camf').onchange = async ev => { const fs = [...ev.target.files]; ev.target.value = ''; if (!fs.length || $('cam').classList.contains('busy')) return;
   const t = tab(); $('cam').classList.add('busy');
   try {
     if (!window.Tesseract) await new Promise((ok, no) => { const sc = document.createElement('script'); sc.src = CDN + 'tesseract.js@5.1.1/dist/tesseract.min.js'; sc.onload = ok; sc.onerror = no; document.head.append(sc); });
     const w = await Tesseract.createWorker('kor', 1, {langPath: CDN + '@tesseract.js-data/kor/4.0.0_best_int'});
-    const {data} = await w.recognize(f); await w.terminate();
-    const r = parseBank(data.text), days = Object.keys(r).sort();
+    const r = {};
+    for (const f of fs) { const {data} = await w.recognize(f); const x = parseBank(data.text); for (const k in x) Object.assign(r[k] ??= {}, x[k]); }
+    await w.terminate();
+    const days = Object.keys(r).sort();
     if (!days.length) { toast('출금 내역이 없어요'); return; }
     t.tx ??= {}; t.amt ??= {};
     for (const k of days) { Object.assign(t.tx[k] ??= {}, r[k]); t.amt[k] = Math.round(Object.values(t.tx[k]).reduce((a, b) => a + b, 0) / 100) / 100; }
