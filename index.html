@@ -162,7 +162,7 @@ body{background:linear-gradient(180deg,var(--sky1),var(--sky2) 70%)}
   </div>
   <div class="card">
     <div class="tabsw"><button type="button" class="tnav" id="tl" aria-label="왼쪽 탭">‹</button><div class="tabs" id="tabs" role="tablist"></div><button type="button" class="tnav" id="tr" aria-label="오른쪽 탭">›</button></div>
-    <div class="top">
+    <div class="top" id="top">
       <div class="bar"><div id="bar" style="width:0"></div></div>
       <div class="cntw"><span class="mon" id="range" role="button" tabindex="0" aria-label="달 고르기"></span><span class="total" id="count">0 / 12</span></div>
       
@@ -445,8 +445,12 @@ addEventListener('touchend', ev => { if (py === null) return; const dy = ev.chan
 let sx = null, sy = 0;
 $('grid').addEventListener('touchstart', ev => { sx = ev.touches[0].clientX; sy = ev.touches[0].clientY; }, {passive: true});
 $('grid').addEventListener('touchend', ev => { if (sx === null) return; const dx = ev.changedTouches[0].clientX - sx, dy = ev.changedTouches[0].clientY - sy; sx = null;
-  if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) flip(dx < 0 ? 1 : -1); }, {passive: true});
-// 달력 좌우로 밀면 이전/다음 달 (월 단위 탭은 1년, 주 단위는 12주)
+  if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) go(dx < 0 ? 1 : -1); }, {passive: true});
+// '12월' 줄을 좌우로 밀면 이전/다음 달 (월 단위 탭은 1년, 주 단위는 12주)
+let fx = null, fy = 0;
+$('top').addEventListener('touchstart', ev => { fx = ev.touches[0].clientX; fy = ev.touches[0].clientY; }, {passive: true});
+$('top').addEventListener('touchend', ev => { if (fx === null) return; const dx = ev.changedTouches[0].clientX - fx, dy = ev.changedTouches[0].clientY - fy; fx = null;
+  if (Math.abs(dx) > 30 && Math.abs(dx) > Math.abs(dy) * 1.2) flip(dx < 0 ? 1 : -1); }, {passive: true});
 const flip = d => { const t = tab(), n = page(t) + d; if (n < 0) return; view.page[t.id] = n; render(d); };
 document.addEventListener('keydown', ev => { if (ev.key === 'Escape') closeAll();
   if (document.querySelector('.sheet.on') || /INPUT/.test(document.activeElement.tagName)) return;
