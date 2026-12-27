@@ -445,7 +445,9 @@ addEventListener('touchend', ev => { if (py === null) return; const dy = ev.chan
 let sx = null, sy = 0;
 $('grid').addEventListener('touchstart', ev => { sx = ev.touches[0].clientX; sy = ev.touches[0].clientY; }, {passive: true});
 $('grid').addEventListener('touchend', ev => { if (sx === null) return; const dx = ev.changedTouches[0].clientX - sx, dy = ev.changedTouches[0].clientY - sy; sx = null;
-  if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) go(dx < 0 ? 1 : -1); }, {passive: true});
+  if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) flip(dx < 0 ? 1 : -1); }, {passive: true});
+// 달력 좌우로 밀면 이전/다음 달 (월 단위 탭은 1년, 주 단위는 12주)
+const flip = d => { const t = tab(), n = page(t) + d; if (n < 0) return; view.page[t.id] = n; render(d); };
 document.addEventListener('keydown', ev => { if (ev.key === 'Escape') closeAll();
   if (document.querySelector('.sheet.on') || /INPUT/.test(document.activeElement.tagName)) return;
   if (ev.key === 'ArrowLeft') go(-1); if (ev.key === 'ArrowRight') go(1); });
