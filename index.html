@@ -486,9 +486,11 @@ $('camf').onchange = async ev => { const fs = [...ev.target.files]; ev.target.va
   } catch (e) { toast('읽지 못했어요'); }
   finally { $('cam').classList.remove('busy'); } };
 
-// 메모 (탭마다 하나)
-$('memo').onclick = () => { $('ntxt').value = tab().memo || ''; openSheet('nsheet'); };
-const keepMemo = () => { const t = tab(), v = $('ntxt').value.trim(); if (v === (t.memo || '')) return; if (v) t.memo = v; else delete t.memo; save(); };
+// 메모 (월마다 하나, 보고 있는 달)
+const memoK = t => { const s = parse(t.start); return ym(new Date(s.getFullYear(), s.getMonth() + page(t), 1)); };
+$('memo').onclick = () => { const t = tab(), k = memoK(t); if (t.memo) { (t.memos ??= {})[k] ??= t.memo; delete t.memo; }
+  $('nt').textContent = `${+k.slice(5)}월 메모`; $('ntxt').value = (t.memos || {})[k] || ''; openSheet('nsheet'); };
+const keepMemo = () => { const t = tab(), k = memoK(t), v = $('ntxt').value.trim(); t.memos ??= {}; if (v === (t.memos[k] || '')) return; if (v) t.memos[k] = v; else delete t.memos[k]; save(); };
 $('nform').addEventListener('submit', ev => { ev.preventDefault(); keepMemo(); closeAll(); });
 $('ntxt').addEventListener('blur', keepMemo);
 
