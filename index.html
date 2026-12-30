@@ -259,9 +259,9 @@ const isDef = x => !x || !x.tabs || x.tabs.every(t => DEF.includes(t.id) && !Obj
 if (isDef(S) && S.tabs.every(t => ['save', 'nofap', 'gym'].includes(t.id))) { S = JSON.parse(JSON.stringify(FRESH)); try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
 for (const t of S.tabs) if (t.name === '무지출' && t.u === 'd' && !t.amt) { t.u = 's'; t.amt = {}; }
 let view = {tab: S.tabs[0].id, page: {}};
-try { const v = JSON.parse(localStorage.getItem(VKEY) || 'null'); if (v && v.tab) view.tab = v.tab; } catch (e) {}
+try { const v = JSON.parse(localStorage.getItem(VKEY) || 'null'); if (v && v.tab) view.tab = v.tab; if (v && v.page) view.page = v.page; } catch (e) {}
 const tab = () => S.tabs.find(t => t.id === view.tab) || S.tabs[0];
-const keepView = () => { try { localStorage.setItem(VKEY, JSON.stringify({tab: view.tab})); } catch (e) {} };
+const keepView = () => { try { localStorage.setItem(VKEY, JSON.stringify({tab: view.tab, page: view.page})); } catch (e) {} };
 
 function todayPage(t) {
   const s = parse(t.start);
@@ -381,7 +381,7 @@ $('ypre').addEventListener('click', () => { pickY--; drawMonths(); });
 $('ynext').addEventListener('click', () => { pickY++; drawMonths(); });
 $('mgrid').addEventListener('click', ev => { const b = ev.target.closest('button[data-m]'); if (!b || b.disabled) return;
   const t = tab(), d = new Date(pickY, +b.dataset.m, 1), from = curMonth(t);
-  view.page[t.id] = mDiff(parse(t.start), d); closeAll(); render(d > from ? 1 : d < from ? -1 : 0); });
+  view.page[t.id] = mDiff(parse(t.start), d); keepView(); closeAll(); render(d > from ? 1 : d < from ? -1 : 0); });
 // 꾹 눌러서 좌우로 끌면 순서 바꾸기
 let drag = null, lp = null, p0 = null, noClick = false;
 let pan = null;
@@ -451,7 +451,7 @@ let fx = null, fy = 0;
 $('top').addEventListener('touchstart', ev => { fx = ev.touches[0].clientX; fy = ev.touches[0].clientY; }, {passive: true});
 $('top').addEventListener('touchend', ev => { if (fx === null) return; const dx = ev.changedTouches[0].clientX - fx, dy = ev.changedTouches[0].clientY - fy; fx = null;
   if (Math.abs(dx) > 30 && Math.abs(dx) > Math.abs(dy) * 1.2) flip(dx < 0 ? 1 : -1); }, {passive: true});
-const flip = d => { const t = tab(), n = page(t) + d; if (n < 0) return; view.page[t.id] = n; render(d); };
+const flip = d => { const t = tab(), n = page(t) + d; if (n < 0) return; view.page[t.id] = n; keepView(); render(d); };
 document.addEventListener('keydown', ev => { if (ev.key === 'Escape') closeAll();
   if (document.querySelector('.sheet.on') || /INPUT/.test(document.activeElement.tagName)) return;
   if (ev.key === 'ArrowLeft') go(-1); if (ev.key === 'ArrowRight') go(1); });
@@ -522,7 +522,7 @@ const keepG = () => { try { G ? localStorage.setItem(SKEY, JSON.stringify(G)) : 
 const gh = async (path, method = 'GET', body) => {
   const r = await fetch('https://api.github.com' + path, {method, cache: 'no-store', headers: {Authorization: 'Bearer ' + G.tok, Accept: 'application/vnd.github+json', ...(body ? {'Content-Type': 'application/json'} : {})}, body: body && JSON.stringify(body)});
   if (!r.ok) throw r.status; return r.json(); };
-const adopt = r => { if (!r || !r.tabs || !r.tabs.length) return; S = r; try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} if (!S.tabs.some(t => t.id === view.tab)) { view.tab = S.tabs[0].id; keepView(); } view.page = {}; render(); };
+const adopt = r => { if (!r || !r.tabs || !r.tabs.length) return; S = r; try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} if (!S.tabs.some(t => t.id === view.tab)) { view.tab = S.tabs[0].id; keepView(); }  render(); };
 const remote = async () => { const g = await gh('/gists/' + G.id); const f = g.files && g.files[FN]; if (!f) return null;
   return JSON.parse(f.truncated ? await (await fetch(f.raw_url, {cache: 'no-store'})).text() : f.content); };
 function push() { if (!G || !G.id) return; clearTimeout(ptimer); ptimer = setTimeout(async () => {
@@ -536,7 +536,7 @@ async function recover() {
   try { const hist = await gh('/gists/' + G.id + '/commits?per_page=100');
     for (const h of hist) { const v = await gh('/gists/' + G.id + '/' + h.version); const f = v.files && v.files[FN]; if (!f) continue;
       let r; try { r = JSON.parse(f.content); } catch (e) { continue; }
-      if (!isDef(r)) { S = r; S.t = Date.now(); localSave(); view.page = {}; if (!S.tabs.some(t => t.id === view.tab)) { view.tab = S.tabs[0].id; keepView(); } render(); push(); toast('복구했습니다'); return true; } } } catch (e) {}
+      if (!isDef(r)) { S = r; S.t = Date.now(); localSave(); if (!S.tabs.some(t => t.id === view.tab)) { view.tab = S.tabs[0].id; keepView(); } render(); push(); toast('복구했습니다'); return true; } } } catch (e) {}
   return false; }
 async function pull() { if (!G || !G.id || busy) return; busy = true;
   try { const r = await remote(); if (isDef(S) && isDef(r)) { if (!(await recover())) { if ((S.t || 0) > ((r && r.t) || 0)) push(); else if (r && r.tabs && (r.t || 0) > (S.t || 0) && !r.tabs.every(t => ['save', 'nofap', 'gym'].includes(t.id))) adopt(r); } } else if (isDef(r) && !isDef(S)) push(); else if (r && (r.t || 0) > (S.t || 0)) adopt(r); else if (!r || (S.t || 0) > (r.t || 0)) push(); } catch (e) {} busy = false; }
