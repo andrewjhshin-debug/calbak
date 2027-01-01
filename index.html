@@ -259,9 +259,9 @@ const isDef = x => !x || !x.tabs || x.tabs.every(t => DEF.includes(t.id) && !Obj
 if (isDef(S) && S.tabs.every(t => ['save', 'nofap', 'gym'].includes(t.id))) { S = JSON.parse(JSON.stringify(FRESH)); try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
 for (const t of S.tabs) if (t.name === '무지출' && t.u === 'd' && !t.amt) { t.u = 's'; t.amt = {}; }
 let view = {tab: S.tabs[0].id, page: {}};
-try { const v = JSON.parse(localStorage.getItem(VKEY) || 'null'); if (v && v.tab) view.tab = v.tab; if (v && v.page) view.page = v.page; } catch (e) {}
+try { const v = JSON.parse(localStorage.getItem(VKEY) || 'null'); if (v && v.tab) view.tab = v.tab; if (v && v.page && v.m === ym(T0)) view.page = v.page; } catch (e) {}
 const tab = () => S.tabs.find(t => t.id === view.tab) || S.tabs[0];
-const keepView = () => { try { localStorage.setItem(VKEY, JSON.stringify({tab: view.tab, page: view.page})); } catch (e) {} };
+const keepView = () => { try { localStorage.setItem(VKEY, JSON.stringify({tab: view.tab, page: view.page, m: ym(T0)})); } catch (e) {} };
 
 function todayPage(t) {
   const s = parse(t.start);
@@ -555,7 +555,7 @@ $('soff').addEventListener('click', () => { G = null; keepG(); closeAll(); toast
 $('sform').addEventListener('submit', async ev => { ev.preventDefault(); const tok = $('stok').value.trim(); if (!tok) return $('stok').focus();
   if (G && G.tok === tok && G.id) { closeAll(); return; }
   const old = G; try { await connect(tok); closeAll(); toast('연동했습니다'); } catch (e) { G = old; toast('연동 실패'); } });
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') pull(); });
+document.addEventListener('visibilitychange', () => { if (document.visibilityState !== 'visible') return; if (fmt(new Date()) !== fmt(T0)) return location.reload(); pull(); });
 addEventListener('online', pull);
 addEventListener('hashchange', () => location.reload());
 $('slink').addEventListener('click', async () => { const u = location.origin + location.pathname + '#sync=' + encodeURIComponent(G.tok);
