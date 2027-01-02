@@ -456,16 +456,35 @@ document.addEventListener('keydown', ev => { if (ev.key === 'Escape') closeAll()
   if (document.querySelector('.sheet.on') || /INPUT/.test(document.activeElement.tagName)) return;
   if (ev.key === 'ArrowLeft') go(-1); if (ev.key === 'ArrowRight') go(1); });
 
-// 카뱅 캡처: 위아래가 다 보이는 날짜 중 내역이 가장 많은 하루만, 순지출(출금 - 입금, 그날 출금 총액보다 큰 입금은 무시)
-function parseBank(txt, k = null, now = new Date()) {
-  const out = {}; let amt = 0, i = 0;
-  const put = id => { if (k && amt) (out[k] ??= {})[id || 'n' + i++ + '|' + amt] = amt; amt = 0; };
+// 카뱅 캡처: 위아래(그날 날짜와 다음 날짜)가 다 보이는 날마다 순지출(출금 - 입금, 그날 출금 총액보다 큰 입금은 무시)
+// 한 장을 날짜 구간으로 나눔: {k: 날짜(맨 위 날짜 전 내역은 null), e: [[시각, 금액(출금 +, 입금 -)]], closed: 아래에 다음 날짜가 보임}
+function parseBank(txt, now = new Date()) {
+  const segs = [{k: null, e: [], closed: false}]; let amt = 0;
+  const cur = () => segs[segs.length - 1];
+  const put = t => { if (amt) cur().e.push([t, amt]); amt = 0; };
   for (let l of txt.split('\n')) { l = l.replace(/\s+/g, ' ').trim(); let m;
-    if ((m = l.match(/^(\d{1,2}) ?\. ?(\d{1,2})$/))) { put(); const mo = +m[1], d = +m[2]; k = mo >= 1 && mo <= 12 && d >= 1 && d <= 31 ? `${now.getFullYear() - (mo > now.getMonth() + 1 ? 1 : 0)}-${pad(mo)}-${pad(d)}` : null; }
-    else if ((m = l.match(/^(\d{1,2}:\d{2})/))) { if (amt) put(m[1] + '|' + amt); }
-    else if ((m = l.match(/[-−–—] ?([\d,]{1,12}) ?원?$/))) { put(); amt = +m[1].replace(/,/g, '') || 0; }
-    else if ((m = l.match(/(?:^|\s)\+? ?([\d,]{1,12}) ?원$/))) { put(); amt = -(+m[1].replace(/,/g, '') || 0); } }
-  put(); return out; }
+    if ((m = l.match(/^(\d{1,2}) ?\. ?(\d{1,2})$/))) { const mo = +m[1], d = +m[2]; if (mo < 1 || mo > 12 || d < 1 || d > 31) continue;
+      put(null); cur().closed = true; segs.push({k: `${now.getFullYear() - (mo > now.getMonth() + 1 ? 1 : 0)}-${pad(mo)}-${pad(d)}`, e: [], closed: false}); }
+    else if ((m = l.match(/^(\d{1,2}:\d{2})/))) { if (amt) put(m[1]); }
+    else if ((m = l.match(/[-−–—] ?([\d,]{1,12}) ?원?$/))) { put(null); amt = +m[1].replace(/,/g, '') || 0; }
+    else if ((m = l.match(/(?:^|\s)\+? ?([\d,]{1,12}) ?원$/))) { put(null); amt = -(+m[1].replace(/,/g, '') || 0); } }
+  return segs; } // 맨 아래 시각 없이 남은 금액은 잘린 내역이라 버림
+// 여러 장: 순서 상관없이 날짜별로 모으고, 겹친 내역은 같은 시각끼리 한 번만
+function bankDays(all) {
+  const D = [...new Set(all.flatMap(ss => ss.filter(s => s.k).map(s => s.k)))].sort();
+  const open = D.filter(d => all.some(ss => ss.some(s => s.k === d && !s.closed)));
+  const parts = {}, done = new Set();
+  for (const ss of all) for (const s of ss) { let k = s.k;
+    if (!k) { const h = ss[1] && ss[1].k; k = h ? D.find(d => d > h) : open[open.length - 1]; if (!k || !open.includes(k)) continue; if (h) done.add(k); }
+    else if (s.closed || ss.length === 2) done.add(k); // 날짜가 하나뿐인 장은 그날 캡처로 봄
+    (parts[k] ??= []).push(s.e); }
+  const abs = a => a.reduce((x, y) => x + Math.abs(y), 0), out = {};
+  for (const k of done) { const byT = {}, nt = [];
+    for (const e of parts[k]) { const g = {}; for (const [t, a] of e) t ? (g[t] ??= []).push(a) : nt.push(a);
+      for (const t in g) { const o = byT[t]; if (!o || g[t].length > o.length || (g[t].length === o.length && abs(g[t]) > abs(o))) byT[t] = g[t]; } }
+    const vs = [...Object.values(byT).flat(), ...nt], spent = vs.filter(x => x > 0).reduce((a, b) => a + b, 0);
+    out[k] = Math.max(0, Math.round(vs.reduce((a, b) => a + (b < 0 && -b > spent ? 0 : b), 0) / 100) / 100); }
+  return out; }
 const CDN = 'https://cdn.jsdelivr.net/npm/';
 $('camf').onchange = async ev => { const fs = [...ev.target.files]; ev.target.value = ''; if (!fs.length || $('cam').classList.contains('busy')) return;
   const t = tab(); $('cam').classList.add('busy');
@@ -474,21 +493,12 @@ $('camf').onchange = async ev => { const fs = [...ev.target.files]; ev.target.va
     const w = await Tesseract.createWorker('kor', 1, {langPath: CDN + '@tesseract.js-data/kor/4.0.0_best_int'});
     const txts = []; for (const f of fs) txts.push((await w.recognize(f)).data.text);
     await w.terminate();
-    // 위아래가 다 보이는 날짜 중 내역이 가장 많은 날
-    let k = null, best = -1;
-    for (const tx of txts) { const x = parseBank(tx), ks = Object.keys(x);
-      for (const d of ks.length > 1 ? ks.slice(0, -1) : ks) { const n = Object.keys(x[d]).length; if (n > best) { best = n; k = d; } } }
-    // 순서 상관없이 합치고, 겹친 내역(같은 시각)은 한 번만
-    const r = {};
-    if (k) for (const [fi, tx] of txts.entries()) { const h = Object.keys(parseBank(tx))[0], x = parseBank(tx, h && h >= k ? null : k);
-      for (const [id, v] of Object.entries(x[k] || {})) { const tm = id[0] === 'n' ? id + '@' + fi : id.split('|')[0]; if (!(tm in r) || Math.abs(v) > Math.abs(r[tm])) r[tm] = v; } }
-    if (!k) { toast('날짜를 못 찾았어요'); return; }
-    const vs = Object.values(r), spent = vs.filter(x => x > 0).reduce((a, b) => a + b, 0);
-    const v = Math.max(0, Math.round(vs.reduce((a, b) => a + (b < 0 && -b > spent ? 0 : b), 0) / 100) / 100);
-    t.amt ??= {}; if (t.tx) delete t.tx[k]; delete t.me;
-    if (v > 0) { t.amt[k] = v; delete t.marks[k]; } else { delete t.amt[k]; t.marks[k] = 1; }
-    popK = k; save();
-    toast(`${+k.slice(5, 7)}/${+k.slice(8)} ${won(v)}만`);
+    const days = bankDays(txts.map(tx => parseBank(tx))), ks = Object.keys(days).sort();
+    if (!ks.length) { toast('날짜를 못 찾았어요'); return; }
+    t.amt ??= {}; delete t.me;
+    for (const k of ks) { const v = days[k]; if (t.tx) delete t.tx[k]; if (v > 0) { t.amt[k] = v; delete t.marks[k]; } else { delete t.amt[k]; t.marks[k] = 1; } }
+    popK = ks[ks.length - 1]; save();
+    toast(ks.length > 3 ? `${ks.length}일 저장했어요` : ks.map(k => `${+k.slice(5, 7)}/${+k.slice(8)} ${won(days[k])}만`).join(' · '));
   } catch (e) { toast('읽지 못했어요'); }
   finally { $('cam').classList.remove('busy'); } };
 
